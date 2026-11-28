@@ -1,0 +1,1979 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>볼트의 논리 공작소</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  --paper:#F3F6F1; --panel:#FFFFFF; --panel2:#F7FAF6; --ink:#1B2632; --ink2:#586776; --line:#D6DFD7;
+  --board:#E4EEE7; --dot:#BFD0C4;
+  --on:#FFAE00; --onglow:#FFD35C; --off:#97A5B1; --wire:#8C9AA6;
+  --accent:#2355E0; --accent2:#DCE5FF; --accent-ink:#FFFFFF; --pop:#FF5B3A;
+  --good:#16935A; --good2:#D9F3E5; --bad:#D93A33; --bad2:#FDE2DF;
+  --g-and:#CADCFF; --g-or:#C8F0D8; --g-not:#FFDCC7; --g-xor:#E4D6FF; --g-nand:#C6ECEE; --g-nor:#FFD5E3; --g-box:#FFEDB8;
+  --stroke:#1B2632; --shadow:0 1px 0 rgba(27,38,50,.06),0 6px 18px -8px rgba(27,38,50,.25);
+  --f-display:"Jua","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#0E141A; --panel:#161F28; --panel2:#1B2530; --ink:#E6EDF2; --ink2:#9AABB9; --line:#29363F;
+    --board:#121B22; --dot:#24323B; --off:#4E5D69; --wire:#56666F;
+    --accent:#6F95FF; --accent2:#233665; --accent-ink:#0B1020; --pop:#FF7A5C;
+    --good:#43C987; --good2:#15372A; --bad:#FF6B63; --bad2:#3D1D1C;
+    --g-and:#243B6A; --g-or:#1E4A34; --g-not:#5A3321; --g-xor:#3E2F66; --g-nand:#1D4649; --g-nor:#5A2439; --g-box:#54451A;
+    --stroke:#CBD7E1; --shadow:0 6px 18px -8px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#0E141A; --panel:#161F28; --panel2:#1B2530; --ink:#E6EDF2; --ink2:#9AABB9; --line:#29363F;
+  --board:#121B22; --dot:#24323B; --off:#4E5D69; --wire:#56666F;
+  --accent:#6F95FF; --accent2:#233665; --accent-ink:#0B1020; --pop:#FF7A5C;
+  --good:#43C987; --good2:#15372A; --bad:#FF6B63; --bad2:#3D1D1C;
+  --g-and:#243B6A; --g-or:#1E4A34; --g-not:#5A3321; --g-xor:#3E2F66; --g-nand:#1D4649; --g-nor:#5A2439; --g-box:#54451A;
+  --stroke:#CBD7E1; --shadow:0 6px 18px -8px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0;line-height:1.2}
+.mono{font-family:var(--f-mono)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+/* ---------- 공통 버튼 ---------- */
+.btn{display:inline-flex;align-items:center;gap:.4em;border:2px solid var(--stroke);background:var(--panel);border-radius:12px;padding:.45em .9em;cursor:pointer;font-family:var(--f-display);font-size:16px;box-shadow:0 3px 0 var(--stroke);transition:transform .08s, box-shadow .08s;white-space:nowrap}
+.btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--stroke)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);}
+.btn.go{background:var(--on);color:#1B2632}
+.btn.small{font-size:14px;padding:.3em .7em;box-shadow:0 2px 0 var(--stroke);border-radius:10px}
+.btn.ghost{box-shadow:none;border-color:var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ---------- 상단바 ---------- */
+.topbar{display:flex;align-items:center;gap:12px;padding-block:10px;padding-inline:16px;border-bottom:2px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:20px;cursor:pointer;border:0;background:none;padding:0}
+.crumb{color:var(--ink2);font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- 홈 ---------- */
+#home{max-width:1120px;margin:0 auto;padding-inline:16px;padding-block:24px 48px}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;margin-bottom:36px}
+.hero h1{font-size:clamp(34px,5.4vw,60px);letter-spacing:-.5px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p.lead{font-size:18px;color:var(--ink2);max-width:34em;margin:.6em 0 1.2em}
+.hero .row{display:flex;gap:12px;flex-wrap:wrap}
+.demo{background:var(--board);border:2px solid var(--stroke);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.demo svg{display:block;width:100%;height:auto}
+.demo .cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 14px;border-top:2px solid var(--stroke);background:var(--panel);font-size:14px;color:var(--ink2)}
+.bits{display:flex;gap:6px;flex-wrap:wrap}
+.bit{font-family:var(--f-mono);font-weight:700;font-size:13px;padding:1px 8px;border-radius:999px;border:1.5px solid var(--stroke);background:var(--panel)}
+.bit.b1{background:var(--on);color:#1B2632}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:28px 0 12px;flex-wrap:wrap}
+.sec-h h2{font-size:28px}
+.sec-h small{color:var(--ink2)}
+.chapter{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.chapter-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.chapter-h b{font-family:var(--f-display);font-weight:400;font-size:20px}
+.chapter-h span{color:var(--ink2);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tile{position:relative;text-align:left;border:2px solid var(--stroke);border-radius:14px;padding:10px 12px 12px;background:var(--panel2);cursor:pointer;box-shadow:0 3px 0 var(--stroke);display:flex;flex-direction:column;gap:4px;min-height:92px}
+.tile:active{transform:translateY(3px);box-shadow:none}
+.tile .no{font-family:var(--f-mono);font-size:12px;color:var(--ink2)}
+.tile .tt{font-family:var(--f-display);font-size:17px;line-height:1.25}
+.tile .st{margin-top:auto;font-size:15px;letter-spacing:2px;color:var(--on)}
+.tile .st i{font-style:normal;color:var(--line)}
+.tile.done{background:var(--good2)}
+.tile.locked{opacity:.5;cursor:not-allowed;box-shadow:none;border-style:dashed}
+.tile .gate-tag{position:absolute;right:10px;top:9px;font-family:var(--f-mono);font-size:11px;border:1.5px solid var(--stroke);border-radius:6px;padding:0 5px;background:var(--panel)}
+.makers{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.teambar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--accent2);border-bottom:2px solid var(--line)}
+.teambar .sp{flex:1}
+.teambar .tcode{font-family:var(--f-mono);font-weight:700;letter-spacing:.15em;background:var(--panel);border:2px solid var(--stroke);border-radius:8px;padding:0 8px}
+.teambar select{font:inherit;border:2px solid var(--stroke);border-radius:8px;background:var(--panel);color:var(--ink);padding:1px 4px}
+.teambar .phrases{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.peer{display:inline-flex;align-items:center;gap:6px;font-size:14px;background:var(--panel);border:1.5px solid var(--line);border-radius:999px;padding:1px 10px 1px 5px}
+.peer i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1.5px solid var(--stroke)}
+.pcur{font-family:var(--f-display);font-size:14px;fill:#fff}
+.pbub{font-family:var(--f-display);font-size:14px;fill:var(--ink)}
+.bigcode{font-family:var(--f-mono);font-weight:700;font-size:48px;letter-spacing:.25em;text-align:center;border:2px dashed var(--stroke);border-radius:14px;padding:8px;margin:10px 0;background:var(--panel2)}
+.react{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.maker{border:2px solid var(--stroke);border-radius:18px;padding:18px;background:var(--panel);text-align:left;cursor:pointer;box-shadow:0 4px 0 var(--stroke);display:flex;flex-direction:column;gap:6px}
+.maker:active{transform:translateY(4px);box-shadow:none}
+.maker h3{font-size:22px}
+.maker p{margin:0;color:var(--ink2);font-size:15px}
+.maker .k{font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.classchip{display:inline-flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;background:var(--panel)}
+.foot{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;color:var(--ink2);font-size:14px}
+
+/* ---------- 플레이 ---------- */
+#play{display:grid;grid-template-columns:210px minmax(0,1fr) 350px;height:calc(100% - 58px);min-height:560px}
+.palette{border-right:2px solid var(--line);background:var(--panel);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.palette h3{font-size:16px;color:var(--ink2)}
+.pcard{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;border:2px solid var(--stroke);border-radius:12px;padding:6px 8px;background:var(--panel2);cursor:grab;touch-action:none;user-select:none;box-shadow:0 3px 0 var(--stroke);position:relative}
+.pcard svg{width:62px;height:44px}
+.pcard b{font-family:var(--f-display);font-weight:400;font-size:16px;display:block;line-height:1.1}
+.pcard small{font-size:12px;color:var(--ink2);display:block;line-height:1.3}
+.pcard .x{position:absolute;right:4px;top:2px;border:0;background:none;cursor:pointer;color:var(--ink2);font-size:14px;padding:2px 5px}
+.pempty{font-size:13px;color:var(--ink2);border:2px dashed var(--line);border-radius:12px;padding:10px}
+.dragghost{position:fixed;pointer-events:none;z-index:50;opacity:.85;transform:translate(-50%,-50%) rotate(-3deg);filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+.center{display:flex;flex-direction:column;min-width:0;min-height:0}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:2px solid var(--line);background:var(--panel)}
+.toolbar .sp{flex:1}
+.toolbar .count{font-size:14px;color:var(--ink2)}
+.toolbar .count b{font-family:var(--f-mono);color:var(--ink)}
+.stage{border-bottom:2px solid var(--line);background:var(--panel2)}
+.stage svg{display:block;width:100%;height:auto;max-height:170px}
+.boardwrap{position:relative;flex:1;min-height:0;background:var(--board)}
+#board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;display:block}
+.mascot-bar{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:2px solid var(--line);background:var(--panel);min-height:74px}
+.mascot-bar .say{flex:1;font-size:16px;line-height:1.5;padding:8px 12px;border:2px solid var(--stroke);border-radius:4px 14px 14px 14px;background:var(--panel2)}
+.mascot-bar .say.oops{background:var(--bad2)}
+.mascot-bar .say.yay{background:var(--good2)}
+.side{border-left:2px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:2px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:12px 6px;cursor:pointer;font-family:var(--f-display);font-size:16px;color:var(--ink2);border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabbody{padding:14px;overflow:auto;flex:1}
+.eyebrow{font-size:13px;letter-spacing:.06em;color:var(--accent);font-family:var(--f-mono)}
+.goal{border:2px solid var(--stroke);border-radius:12px;padding:10px 12px;background:var(--accent2);margin:10px 0}
+.goal b{font-family:var(--f-display);font-weight:400}
+.hint{border-left:4px solid var(--on);padding:6px 10px;background:var(--panel2);margin:8px 0;font-size:15px}
+.muted{color:var(--ink2);font-size:14px}
+.note-box{border:2px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:15px}
+
+/* 진리표 */
+.tt-wrap{overflow-x:auto}
+table.tt{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+table.tt th{font-family:var(--f-display);font-weight:400;font-size:14px;padding:6px 4px;border-bottom:2px solid var(--stroke);text-align:center;white-space:nowrap}
+table.tt th.grp{font-size:12px;color:var(--ink2);border-bottom:0;padding-bottom:0}
+table.tt td{text-align:center;padding:5px 4px;border-bottom:1px solid var(--line)}
+table.tt tr.row{cursor:pointer}
+table.tt tr.row:hover td{background:var(--panel2)}
+table.tt tr.cur td{background:var(--accent2)}
+table.tt td.sep,table.tt th.sep{border-left:2px solid var(--line)}
+.chip{display:inline-block;min-width:24px;font-family:var(--f-mono);font-weight:700;border-radius:7px;padding:0 6px;border:1.5px solid var(--stroke);background:var(--panel)}
+.chip.c1{background:var(--on);color:#1B2632}
+.chip.unk{border-style:dashed;color:var(--ink2)}
+.res-ok{color:var(--good);font-weight:700}
+.res-bad{color:var(--bad);font-weight:700}
+
+/* 속마음(글래스박스) */
+.glass{border:2px solid var(--stroke);border-radius:14px;padding:12px;background:var(--panel2)}
+.glass h3{font-size:18px;margin-bottom:4px}
+.rule{font-size:14px;color:var(--ink2);margin-bottom:8px}
+.flowline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.flowline .arr{color:var(--ink2)}
+.log{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.log li{border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px;background:var(--panel)}
+.log li b{font-family:var(--f-display);font-weight:400;color:var(--accent)}
+
+/* SVG 보드 요소 */
+.wire .hit{stroke:transparent;stroke-width:18;fill:none;cursor:pointer}
+.wire .base{stroke:var(--wire);stroke-width:6;fill:none;stroke-linecap:round}
+.wire .flow{fill:none;stroke:transparent;stroke-width:2.5;stroke-linecap:round}
+.wire.on .base{stroke:var(--on)}
+.wire.on .flow{stroke:#FFF6D6;stroke-dasharray:5 15;animation:flow .8s linear infinite}
+.wire.unk .base{stroke:var(--off);stroke-dasharray:3 9}
+.wire:hover .base{stroke-width:8}
+.wire.temp .base{stroke:var(--accent);stroke-dasharray:8 8;pointer-events:none}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.node{cursor:grab}
+.node .gbody{stroke:var(--stroke);stroke-width:2.5;stroke-linejoin:round}
+.node .stub{stroke:var(--stroke);stroke-width:2.5}
+.node .glabel{font-family:var(--f-mono);font-weight:700;font-size:13px;fill:var(--ink);pointer-events:none}
+.node .gko{font-family:var(--f-display);font-size:14px;fill:var(--ink2);pointer-events:none}
+.node .nbox{fill:var(--panel);stroke:var(--stroke);stroke-width:2.5}
+.node .ntext{font-family:var(--f-display);font-size:20px;fill:var(--ink);pointer-events:none}
+.node .nsmall{font-family:var(--f-mono);font-size:12px;fill:var(--ink2);pointer-events:none}
+.node .nlab{font-family:var(--f-display);font-size:15px;fill:var(--ink);pointer-events:none}
+.node.sel .gbody,.node.sel .nbox{stroke:var(--accent);stroke-width:4}
+.node .ring{fill:none;stroke:var(--pop);stroke-width:3;stroke-dasharray:6 5;animation:spin 6s linear infinite}
+@keyframes spin{to{stroke-dashoffset:-110}}
+.port{fill:var(--panel);stroke:var(--stroke);stroke-width:2.5}
+.port.v1{fill:var(--on)}
+.port.pend{stroke:var(--accent);stroke-width:4}
+.porthit{fill:transparent;cursor:crosshair}
+.warn{fill:none;stroke:var(--bad);stroke-width:2.5;stroke-dasharray:4 3}
+.vbub{font-family:var(--f-mono);font-weight:700;font-size:13px;pointer-events:none}
+.vbub.v1{fill:#B37500}
+.vbub.v0{fill:var(--ink2)}
+.bulb{stroke:var(--stroke);stroke-width:2.5;fill:var(--panel)}
+.bulb.v1{fill:var(--on)}
+.glowc{fill:url(#glow);opacity:0;transition:opacity .2s}
+.glowc.v1{opacity:1}
+.bootg{transform-box:fill-box;transform-origin:20% 90%;transition:transform .2s}
+.bootg.v1{transform:rotate(-28deg)}
+.trash rect{fill:var(--bad2);stroke:var(--bad);stroke-width:2.5;stroke-dasharray:8 6}
+.trash text{font-family:var(--f-display);font-size:16px;fill:var(--bad)}
+.trash.hot rect{fill:var(--bad);}
+.trash.hot text{fill:#fff}
+.io-lab{font-family:var(--f-display);font-size:13px;fill:var(--ink2)}
+
+/* 무대(센서 공장) */
+.belt-stripes{animation:belt 1.2s linear infinite}
+@keyframes belt{to{transform:translateX(-40px)}}
+.st-item{transform-box:fill-box;transform-origin:center}
+.st-item.enter{animation:enter .45s cubic-bezier(.2,.8,.3,1)}
+@keyframes enter{from{transform:translateX(-380px)}}
+.st-item.fly{animation:fly .7s ease-in forwards}
+@keyframes fly{to{transform:translate(360px,-120px) rotate(260deg);opacity:0}}
+.st-item.pass{animation:pass .6s ease-in forwards}
+@keyframes pass{to{transform:translateX(440px)}}
+.st-item.flyL{animation:flyL .7s ease-in forwards}
+@keyframes flyL{to{transform:translate(-400px,-120px) rotate(-260deg);opacity:0}}
+.tile .gate-tag.boss{background:var(--pop);color:#fff;border-color:var(--stroke)}
+.chapter-h em{font-style:normal;font-family:var(--f-mono);font-size:13px;color:var(--ink2);margin-left:auto}
+.st-boot{transform-box:fill-box;transform-origin:30% 10%}
+.st-boot.kick{animation:kick .45s ease-out}
+@keyframes kick{40%{transform:rotate(-38deg)}}
+.sensor-beam{stroke:var(--off);stroke-width:2;stroke-dasharray:4 5}
+.sensor-beam.v1{stroke:var(--on);stroke-width:3}
+.sens-lens{fill:var(--panel);stroke:var(--stroke);stroke-width:2}
+.sens-lens.v1{fill:var(--on)}
+.st-lab{font-family:var(--f-display);font-size:14px;fill:var(--ink)}
+
+/* 모달 */
+.modal-bg{position:fixed;inset:0;background:rgba(14,20,26,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40}
+.modal{background:var(--panel);border:2px solid var(--stroke);border-radius:20px;box-shadow:0 6px 0 var(--stroke);max-width:620px;width:100%;max-height:calc(100% - 20px);overflow:auto;padding:22px}
+.modal h2{font-size:28px;margin:4px 0 8px}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.modal label{display:block;font-family:var(--f-display);margin:12px 0 4px}
+.modal input[type=text],.modal input[type=password],.modal textarea{width:100%;border:2px solid var(--stroke);border-radius:10px;padding:8px 10px;font:inherit;background:var(--panel2);color:var(--ink)}
+.modal textarea{min-height:84px;resize:vertical}
+.gatecard{display:grid;grid-template-columns:140px 1fr;gap:14px;align-items:center;border:2px solid var(--stroke);border-radius:14px;padding:12px;background:var(--panel2);margin-top:12px}
+.gatecard svg{width:140px;height:98px}
+.stars{font-size:44px;letter-spacing:6px;color:var(--on);text-align:center;line-height:1}
+.stars i{font-style:normal;color:var(--line)}
+.checks{display:flex;gap:8px;flex-wrap:wrap}
+.checks label{display:inline-flex;gap:6px;align-items:center;font-family:var(--f-body);margin:0;border:2px solid var(--line);border-radius:10px;padding:4px 10px}
+.code{font-family:var(--f-mono);font-size:12px;word-break:break-all}
+.plist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pitem{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px 10px;flex-wrap:wrap}
+.pitem b{flex:1;font-family:var(--f-display);font-weight:400;min-width:120px}
+
+@media (max-width:1060px){
+  #play{grid-template-columns:180px minmax(0,1fr);grid-template-rows:auto auto;height:auto}
+  .side{grid-column:1 / -1;border-left:0;border-top:2px solid var(--line);min-height:380px}
+  .boardwrap{min-height:520px}
+}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .makers{grid-template-columns:1fr}
+  #play{grid-template-columns:1fr}
+  .palette{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:2px solid var(--line);align-items:stretch}
+  .palette h3{display:none}
+  .pcard{min-width:170px}
+  .boardwrap{min-height:0;aspect-ratio:1000/620;flex:none}
+  #board{position:absolute}
+  .crumb{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="brand" id="brandBtn" aria-label="처음 화면으로">
+    <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><use href="#mascot"/></svg>
+    볼트의 논리 공작소
+  </button>
+  <div class="crumb" id="crumb"></div>
+  <button class="btn small ghost" id="homeBtn" hidden>처음 화면</button>
+</header>
+
+<!-- 공용 SVG 심볼 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mascot" viewBox="0 0 64 64">
+      <line x1="32" y1="4" x2="32" y2="14" stroke="var(--stroke)" stroke-width="3"/>
+      <circle cx="32" cy="6" r="5" fill="var(--on)" stroke="var(--stroke)" stroke-width="2.5"/>
+      <rect x="8" y="14" width="48" height="40" rx="14" fill="var(--accent)" stroke="var(--stroke)" stroke-width="3"/>
+      <rect x="15" y="22" width="34" height="20" rx="9" fill="#F6FAFF" stroke="var(--stroke)" stroke-width="2.5"/>
+      <circle cx="25" cy="32" r="4" fill="#1B2632"/><circle cx="39" cy="32" r="4" fill="#1B2632"/>
+      <circle cx="26.3" cy="30.6" r="1.3" fill="#fff"/><circle cx="40.3" cy="30.6" r="1.3" fill="#fff"/>
+      <path d="M26 47 Q32 51 38 47" stroke="#F6FAFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <rect x="2" y="28" width="6" height="12" rx="3" fill="var(--on)" stroke="var(--stroke)" stroke-width="2"/>
+      <rect x="56" y="28" width="6" height="12" rx="3" fill="var(--on)" stroke="var(--stroke)" stroke-width="2"/>
+    </symbol>
+    <symbol id="bootIcon" viewBox="0 0 70 60">
+      <path d="M14 2 H38 V30 L60 37 Q69 40 67 52 H8 Q4 52 6 45 L12 30 Z" fill="var(--pop)" stroke="var(--stroke)" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="6" y="50" width="62" height="7" rx="3" fill="var(--stroke)"/>
+      <line x1="14" y1="12" x2="38" y2="12" stroke="var(--stroke)" stroke-width="2.5"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main id="home"></main>
+
+<section id="play" hidden>
+  <aside class="palette" id="palette" aria-label="부품 상자"></aside>
+  <div class="center">
+    <div class="teambar" id="teamBar" hidden></div>
+    <div class="toolbar" id="toolbar"></div>
+    <div class="stage" id="stageWrap" hidden><svg id="stage" viewBox="0 0 1000 170" aria-label="센서 공장 무대"></svg></div>
+    <div class="boardwrap" id="boardwrap">
+      <svg id="board" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" aria-label="회로판">
+        <defs>
+          <pattern id="dots" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.8" fill="var(--dot)"/></pattern>
+          <radialGradient id="glow"><stop offset="0" stop-color="var(--onglow)" stop-opacity=".95"/><stop offset="1" stop-color="var(--onglow)" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect x="-500" y="-500" width="2000" height="1620" fill="url(#dots)"/>
+        <g id="layer"></g>
+        <g id="cursors"></g>
+      </svg>
+    </div>
+    <div class="mascot-bar">
+      <svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><use href="#mascot"/></svg>
+      <div class="say" id="say" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="mission" aria-selected="true">미션</button>
+      <button role="tab" data-tab="table" aria-selected="false">진리표</button>
+      <button role="tab" data-tab="glass" aria-selected="false">속마음 보기</button>
+    </div>
+    <div class="tabbody" id="tabbody"></div>
+  </aside>
+</section>
+
+<div id="modalRoot"></div>
+
+<script>
+/* =========================================================
+   ★ Vercel 등 일반 웹 서버에 올릴 때만 채워요 ★
+   Supabase 프로젝트의 Project URL과 Publishable key(또는 anon key)를 넣으면
+   함께 풀기와 우리 반 게시판이 켜져요. 비워 두면 혼자 풀기와 공유 코드만 쓸 수 있어요.
+   claude.ai에 올린 페이지에서는 이 값과 상관없이 claude.ai 기능을 그대로 써요.
+   ========================================================= */
+const VOLT_SERVER={
+  url:"https://aqdosdbnrautykflnurg.supabase.co'',   // 예: 'https://abcdefgh.supabase.co'
+  key:"sb_publishable_tCGjmWxYtRI3zvq0vp50CQ_vT9QEfs5''    // 예: 'sb_publishable_...' 또는 'eyJhbGciOi...'
+};
+/* =========================================================
+   볼트의 논리 공작소
+   - 노셔널 머신: 신호(0/1)와 규칙을 가진 '문지기(게이트)'
+   - 글래스박스: 전선 불빛, 포트 값, 속마음 보기, 한 단계씩 실행
+   - 장벽 완화: 드래그앤드롭/탭 연결, 오타 없는 구조 편집, 쉬운 오류 말
+   - 재구성 매체: 창작실, 나만의 부품 상자, 문제 만들기와 공유 코드
+   - 구성주의: 디자이너 노트, 후배(친구)를 위한 문제 설계
+   ========================================================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={
+  get(k,d){try{const v=localStorage.getItem('volt.'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('volt.'+k,JSON.stringify(v))}catch(e){}}
+};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- 문지기(게이트) 정의 ---------- */
+const GATES={
+  AND:{ko:'그리고',en:'AND',ins:2,fn:a=>[a[0]&a[1]],rule:'들어온 신호가 모두 1일 때만 1',life:'두 사람이 열쇠를 모두 돌려야 열리는 금고'},
+  OR:{ko:'또는',en:'OR',ins:2,fn:a=>[a[0]|a[1]],rule:'들어온 신호 중 하나라도 1이면 1',life:'앞문 벨이나 뒷문 벨 중 아무거나 눌러도 울리는 버스 벨'},
+  NOT:{ko:'반대로',en:'NOT',ins:1,fn:a=>[a[0]?0:1],rule:'들어온 신호의 반대를 내보내요',life:'어두워지면(밝음=0) 켜지는 가로등'},
+  XOR:{ko:'하나만',en:'XOR',ins:2,fn:a=>[a[0]^a[1]],rule:'두 신호가 서로 다를 때만 1',life:'계단 아래·위 어느 스위치로든 켜고 끄는 전등'},
+  NAND:{ko:'그리고의 반대',en:'NAND',ins:2,fn:a=>[(a[0]&a[1])?0:1],rule:'모두 1일 때만 0, 나머지는 1',life:'두 문이 모두 닫혀야만 꺼지는 경고등'},
+  NOR:{ko:'또는의 반대',en:'NOR',ins:2,fn:a=>[(a[0]|a[1])?0:1],rule:'모두 0일 때만 1',life:'아무도 벨을 누르지 않을 때만 켜지는 "조용" 표시'}
+};
+const ALL_GATES=['NOT','AND','OR','XOR','NAND','NOR'];
+
+function gateShape(t){
+  const f=`style="fill:var(--g-${t.toLowerCase()})"`;
+  const st=(x1,y,x2)=>`<line class="stub" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>`;
+  const two=x=>st(0,22,x)+st(0,48,x);
+  const bub=cx=>`<circle class="gbody" cx="${cx}" cy="35" r="6" style="fill:var(--panel)"/>`;
+  const txt=(x)=>`<text class="glabel" x="${x}" y="40" text-anchor="middle">${GATES[t].en}</text>`;
+  const AND='M15,5 H50 A30,30 0 0 1 50,65 H15 Z', OR='M12,5 Q32,35 12,65 Q56,65 82,35 Q56,5 12,5 Z';
+  switch(t){
+    case 'AND': return two(15)+st(80,35,100)+`<path class="gbody" d="${AND}" ${f}/>`+txt(44);
+    case 'NAND':return two(15)+st(92,35,100)+`<path class="gbody" d="${AND}" ${f}/>`+bub(86)+txt(44);
+    case 'OR':  return two(20)+st(82,35,100)+`<path class="gbody" d="${OR}" ${f}/>`+txt(44);
+    case 'NOR': return two(20)+st(94,35,100)+`<path class="gbody" d="${OR}" ${f}/>`+bub(88)+txt(44);
+    case 'XOR': return two(13)+st(86,35,100)+`<path class="gbody" d="M6,5 Q26,35 6,65" style="fill:none"/><path class="gbody" d="M16,5 Q36,35 16,65 Q60,65 86,35 Q60,5 16,5 Z" ${f}/>`+txt(48);
+    case 'NOT': return st(0,35,18)+st(82,35,100)+`<path class="gbody" d="M18,8 L70,35 L18,62 Z" ${f}/>`+bub(76)+txt(37);
+  }
+  return '';
+}
+function gateMini(t,w=62,h=44){return `<svg viewBox="-4 -2 108 78" width="${w}" height="${h}" aria-hidden="true"><g class="node">${gateShape(t)}</g></svg>`}
+
+/* ---------- 센서 공장 물건 ---------- */
+const COLORS={red:{ko:'빨강',hex:'#EF4136'},blue:{ko:'파랑',hex:'#2F6BFF'},yellow:{ko:'노랑',hex:'#FFC21A'}};
+const SHAPES={circle:'원',square:'네모',triangle:'세모'};
+const SIZES={big:'큰',small:'작은'};
+const ITEMS=[];for(const c in COLORS)for(const s in SHAPES)ITEMS.push({c,s});
+const itemsFor=lv=>lv.sizes?['big','small'].flatMap(z=>ITEMS.map(it=>({...it,z}))):ITEMS;
+const SENSORS={
+  red:{ko:'빨강 센서',t:it=>it.c==='red'}, blue:{ko:'파랑 센서',t:it=>it.c==='blue'}, yellow:{ko:'노랑 센서',t:it=>it.c==='yellow'},
+  big:{ko:'큰 센서',t:it=>it.z==='big'},
+  circle:{ko:'원 센서',t:it=>it.s==='circle'}, square:{ko:'네모 센서',t:it=>it.s==='square'}, triangle:{ko:'세모 센서',t:it=>it.s==='triangle'}
+};
+function itemSVG(it,r=18){
+  if(it.z==='small')r=Math.round(r*.6);
+  const f=COLORS[it.c].hex, s='stroke="#1B2632" stroke-width="2.5" stroke-linejoin="round"';
+  if(it.s==='circle')return `<circle r="${r}" fill="${f}" ${s}/>`;
+  if(it.s==='square')return `<rect x="${-r}" y="${-r}" width="${2*r}" height="${2*r}" rx="4" fill="${f}" ${s}/>`;
+  return `<path d="M0,${-r*1.1} L${r*1.15},${r*.9} L${-r*1.15},${r*.9} Z" fill="${f}" ${s}/>`;
+}
+const itemName=it=>`${it.z?SIZES[it.z]+' ':''}${COLORS[it.c].ko} ${SHAPES[it.s]}`;
+function sensorGlyph(key){
+  if(key==='big')return `<rect x="-10" y="-10" width="20" height="20" rx="3" style="fill:none;stroke:var(--stroke);stroke-width:2;stroke-dasharray:3 2"/><text y="5" text-anchor="middle" style="font-family:var(--f-display);font-size:13px;fill:var(--ink)">큰</text>`;
+  if(COLORS[key])return `<circle r="7" fill="${COLORS[key].hex}" stroke="#1B2632" stroke-width="1.5"/>`;
+  const s='style="fill:none;stroke:var(--stroke);stroke-width:2.5;stroke-linejoin:round"';
+  if(key==='circle')return `<circle r="8" ${s}/>`;
+  if(key==='square')return `<rect x="-8" y="-8" width="16" height="16" rx="2" ${s}/>`;
+  return `<path d="M0,-9 L9,7 L-9,7 Z" ${s}/>`;
+}
+
+/* ---------- 단계(레벨) ---------- */
+const CHAPTERS=[
+  {n:1,t:'신호와 문지기',d:'전선 속 신호는 0과 1 두 가지뿐이에요.'},
+  {n:2,t:'문지기 조합하기',d:'여러 문지기를 이어 새 규칙을 만들어요.'},
+  {n:3,t:'센서 공장',d:'센서가 물건을 보고 부츠가 골라서 차요. 크기 센서와 두 번째 부츠도 나와요.'},
+  {n:4,t:'수학 교실과 만나기',d:'이진수로 수를 읽고, 비교하고, 더하는 계산기를 만들어요.'}
+];
+const sw=(...l)=>l.map(x=>({l:x}));
+const sn=(...k)=>k.map(x=>({l:SENSORS[x].ko,s:x}));
+const LEVELS=[
+ {id:'L1',ch:1,title:'불을 켜라!',ins:sw('A'),outs:['전구'],gates:[],f:v=>v[0],best:0,intro:'signal',
+  story:'깜깜한 창고에 전구가 하나 있어요. 스위치 A를 켜면 전구도 켜지도록 전선으로 이어 주세요.',
+  goal:'A가 1이면 전구도 1, A가 0이면 전구도 0',
+  hints:['스위치 오른쪽의 동그라미(출력)를 꾹 누른 채 전구 왼쪽 동그라미(입력)까지 끌어 놓아요.','끌기가 어렵다면 동그라미를 한 번 톡, 연결할 동그라미를 한 번 더 톡 눌러도 돼요.','연결한 뒤 스위치를 눌러 보세요. 노란 불빛이 전선을 따라 흘러가요.'],
+  reflect:'신호는 어느 쪽에서 어느 쪽으로 흘렀나요? 전선을 반대로 이을 수 없는 까닭은 무엇일까요?'},
+ {id:'L2',ch:1,title:'거꾸로 방',ins:sw('A'),outs:['전구'],gates:['NOT'],f:v=>1-v[0],best:1,newGate:'NOT',
+  story:'이 방의 전구는 심술쟁이예요. 스위치를 끄면 켜지고, 켜면 꺼져야 해요.',
+  goal:'A가 0이면 전구 1, A가 1이면 전구 0',
+  hints:['왼쪽 부품 상자에서 "반대로(NOT)" 문지기를 회로판으로 끌어 와요.','스위치 → NOT → 전구 순서로 이어 봐요.'],
+  reflect:'NOT 문지기 두 개를 연달아 이으면 어떤 일이 생길까요? 직접 해 보고 적어 봐요.'},
+ {id:'L3',ch:1,title:'두 개의 열쇠',ins:sw('A','B'),outs:['금고'],gates:['NOT','AND'],f:v=>v[0]&v[1],best:1,newGate:'AND',
+  story:'보물 금고는 두 사람이 열쇠 A와 열쇠 B를 모두 돌려야 열려요. 한 사람만 돌리면 열리면 안 돼요.',
+  goal:'A와 B가 모두 1일 때만 금고 불 1',
+  hints:['"그리고(AND)" 문지기는 입력 구멍이 두 개예요. A와 B를 하나씩 넣어 봐요.','진리표 탭에서 네 줄을 하나씩 눌러 보며 불빛을 확인해 봐요.'],
+  reflect:'AND의 진리표에서 1이 나오는 줄은 몇 개인가요? 그 까닭을 설명해 봐요.'},
+ {id:'L4',ch:1,title:'버스 하차 벨',ins:sw('앞벨','뒷벨'),outs:['운전석 불'],gates:['NOT','AND','OR'],f:v=>v[0]|v[1],best:1,newGate:'OR',
+  story:'버스에는 앞쪽 벨과 뒤쪽 벨이 있어요. 어느 쪽 벨을 눌러도 운전석에 불이 켜져야 해요.',
+  goal:'앞벨이나 뒷벨 중 하나라도 1이면 불 1',
+  hints:['"또는(OR)" 문지기를 써 봐요.','두 벨을 모두 눌렀을 때도 불이 켜지는지 확인해요.'],
+  reflect:'AND와 OR의 차이를 동생에게 설명한다면 어떤 예를 들고 싶나요?'},
+ {id:'L5',ch:2,title:'우산 알림이',ins:sw('비','우산'),outs:['알림'],gates:['NOT','AND','OR'],f:v=>v[0]&(1-v[1]),best:2,
+  story:'현관의 알림이는 비가 오는데(비=1) 우산을 챙기지 않았을 때(우산=0)만 울려요.',
+  goal:'비가 1이고 우산이 0일 때만 알림 1',
+  hints:['"우산을 챙기지 않았다"는 우산 신호의 반대예요. 어떤 문지기가 반대로 바꿔 주나요?','비 신호와 "우산의 반대" 신호를 AND에 함께 넣어 봐요.'],
+  reflect:'문장 속의 "그리고", "않았다"가 어떤 문지기로 바뀌었나요?'},
+ {id:'L6',ch:2,title:'잠 못 드는 경비 로봇',ins:sw('문1','문2'),outs:['경고등'],gates:['NOT','AND','OR'],f:v=>(v[0]&v[1])?0:1,best:2,
+  story:'경비 로봇은 문1과 문2가 모두 닫혀(1) 있을 때만 경고등을 끄고 쉬어요. 하나라도 열려 있으면 경고등이 켜져요.',
+  goal:'두 문이 모두 1일 때만 경고등 0, 나머지는 1',
+  hints:['"둘 다 닫혔다"는 AND로 알아낼 수 있어요.','그 결과를 반대로 뒤집으면 경고등 규칙이 돼요.'],
+  reflect:'AND 뒤에 NOT을 붙인 이 모양은 NAND라는 이름이 있어요. 창작실에서 NAND 문지기와 비교해 봐요.'},
+ {id:'L7',ch:2,title:'계단 전등',ins:sw('아래','위'),outs:['전등'],gates:['NOT','AND','OR'],f:v=>v[0]^v[1],best:4,
+  story:'계단 아래와 위에 스위치가 하나씩 있어요. 두 스위치 중 딱 하나만 켜져 있을 때 전등이 켜져요.',
+  goal:'두 스위치가 서로 다를 때만 전등 1',
+  hints:['"하나 이상 켜졌다"는 OR로, "둘 다 켜졌다"는 AND로 알 수 있어요.','"하나 이상 켜졌고, 그리고 둘 다 켜진 것은 아니다"라고 말을 바꿔 봐요.','OR 결과와 "AND의 반대" 결과를 다시 AND에 넣어요.'],
+  reflect:'이 회로는 문지기 4개가 필요했어요. 이 규칙을 한 개로 해내는 XOR 문지기가 다음 단계부터 열려요!'},
+ {id:'L8',ch:2,title:'다수결 투표기',ins:sw('지우','민준','서연'),outs:['결정'],gates:['NOT','AND','OR','XOR'],f:v=>(v[0]+v[1]+v[2])>=2?1:0,best:4,newGate:'XOR',
+  story:'세 친구가 쉬는 시간 놀이를 정해요. 세 명 중 두 명 이상이 찬성(1)하면 결정!',
+  goal:'1이 두 개 이상이면 결정 1',
+  hints:['찬성한 두 사람의 짝은 (지우,민준), (민준,서연), (지우,서연) 세 가지예요.','짝마다 AND 하나씩, 그 결과들을 OR로 모아 봐요.','문지기 4개 도전: "지우가 찬성하거나 민준과 서연이 모두 찬성"하고, 그리고 "민준이나 서연 중 적어도 한 명은 찬성"해야 해요.'],
+  reflect:'친구가 다섯 명이 된다면 회로는 얼마나 커질까요? 규칙을 찾아 적어 봐요.'},
+ {id:'L9',ch:3,title:'빨간 것만 뻥!',sensor:true,ins:sn('red','circle'),outs:['부츠'],gates:['NOT','AND','OR','XOR'],f:(v,it)=>it.c==='red'?1:0,best:0,intro:'sensor',
+  story:'공장 벨트 위로 물건이 지나가요. 빨간 물건만 부츠로 차서 빨강 상자로 보내 주세요.',
+  goal:'빨간 물건이 오면 부츠 1',
+  hints:['센서도 스위치처럼 신호를 내보내요. 물건을 보고 스스로 켜지는 스위치예요.','필요 없는 센서는 연결하지 않아도 돼요.'],
+  reflect:'센서와 스위치는 무엇이 같고 무엇이 다른가요?'},
+ {id:'L10',ch:3,title:'파란 원 골라내기',sensor:true,ins:sn('blue','circle','square'),outs:['부츠'],gates:['NOT','AND','OR','XOR'],f:(v,it)=>(it.c==='blue'&&it.s==='circle')?1:0,best:1,
+  story:'주문서: "파란색이면서 원 모양인 물건만 주세요."',goal:'파랑이고 원일 때만 부츠 1',
+  hints:['"~이면서"는 어떤 문지기일까요?'],reflect:'주문서 문장을 회로로 바꾸는 나만의 방법을 적어 봐요.'},
+ {id:'L11',ch:3,title:'노랑은 통과',sensor:true,ins:sn('yellow','triangle'),outs:['부츠'],gates:['NOT','AND','OR','XOR'],f:(v,it)=>it.c==='yellow'?0:1,best:1,
+  story:'노란 물건은 다음 공장으로 보내야 해요. 노랗지 않은 물건만 모두 차 주세요.',goal:'노랑이 아닐 때 부츠 1',
+  hints:['"~이 아니다"는 반대로(NOT)!'],reflect:'노랑 센서 하나로 빨강과 파랑을 모두 골라낼 수 있었던 까닭은?'},
+ {id:'L12',ch:3,title:'빨강 또는 세모',sensor:true,ins:sn('red','triangle','circle'),outs:['부츠'],gates:['NOT','AND','OR','XOR'],f:(v,it)=>(it.c==='red'||it.s==='triangle')?1:0,best:1,
+  story:'이번 주문은 "빨간 것이거나 세모인 것 모두"예요. 빨간 세모도 당연히 포함이에요.',goal:'빨강이거나 세모이면 부츠 1',
+  hints:['"~이거나"는 또는(OR)!'],reflect:'빨간 세모는 몇 번 세어야 할까요? OR와 XOR의 차이를 떠올려 봐요.'},
+ {id:'L13',ch:3,title:'원이지만 빨강은 아닌',sensor:true,ins:sn('red','circle','blue'),outs:['부츠'],gates:['NOT','AND','OR','XOR'],f:(v,it)=>(it.s==='circle'&&it.c!=='red')?1:0,best:2,
+  story:'빨간 원은 불량품이에요. 빨갛지 않은 원만 차 주세요.',goal:'원이고, 빨강이 아닐 때 부츠 1',
+  hints:['파랑 센서와 노랑 센서를 모두 쓰지 않아도 돼요. 빨강의 반대를 생각해 봐요.'],reflect:'같은 문제를 파랑 센서로 풀 수는 없을까요? 어떤 물건이 틀리게 될까요?'},
+ {id:'S10',ch:3,title:'불량품 검사원',sensor:true,ins:sn('red','circle','square'),outs:['부츠'],gates:['NOT','AND','OR','XOR'],f:(v,it)=>((it.c==='red')!==(it.s==='circle'))?1:0,best:1,
+  story:'오늘 공장은 빨간 물건과 원 모양 물건을 만들어요. 그런데 빨간 원은 두 기계가 한꺼번에 칠해서 망가진 불량품이에요. 빨간 것과 원 중 딱 하나만 맞는 물건을 차 주세요.',goal:'빨강과 원 중 하나만 맞으면 부츠 1',
+  hints:['2장의 계단 전등을 떠올려 봐요.','"둘 중 딱 하나만"을 한 번에 해내는 문지기가 있어요.'],reflect:'OR와 XOR의 결과가 달라진 물건은 무엇이었나요?'},
+ {id:'L14',ch:3,title:'까다로운 주문',sensor:true,ins:sn('red','blue','square','circle'),outs:['부츠'],gates:['NOT','AND','OR','XOR','NAND','NOR'],f:(v,it)=>((it.c==='red'&&it.s==='square')||(it.c==='blue'&&it.s==='circle'))?1:0,best:3,
+  story:'주문서: "빨간 네모, 그리고 파란 원이 필요해요." 두 종류를 모두 차 주세요.',goal:'빨간 네모이거나 파란 원이면 부츠 1',
+  hints:['문장 속 "그리고"는 두 주문을 모두 받는다는 뜻이라서 사실은 "또는"이에요!','빨간 네모 감지기, 파란 원 감지기를 각각 만들고 OR로 합쳐요.'],
+  reflect:'말 속의 "그리고"가 논리의 "또는"이 되는 경우를 하나 더 찾아봐요.'},
+ {id:'S7',ch:3,title:'작은 부품 모으기',sensor:true,sizes:true,ins:sn('big','circle'),outs:['부츠'],gates:['NOT','AND','OR','XOR'],f:(v,it)=>it.z==='big'?0:1,best:1,intro:'size',
+  story:'공장에 큰 물건과 작은 물건이 섞여 들어와요. 작은 물건은 로봇의 부품으로 써요. 작은 물건만 모두 차서 모아 주세요.',goal:'작은 물건이 오면 부츠 1',
+  hints:['새로 온 센서는 "큰 센서" 하나뿐이에요. 작은 것은 큰 것의 반대예요.'],reflect:'물건이 9가지에서 18가지로 늘었어요. 센서가 하나 늘면 경우의 수는 어떻게 변하나요?'},
+ {id:'S11',ch:3,title:'큰 세모, 작은 원',sensor:true,sizes:true,ins:sn('big','triangle','circle'),outs:['부츠'],gates:['NOT','AND','OR','XOR'],f:(v,it)=>((it.z==='big'&&it.s==='triangle')||(it.z!=='big'&&it.s==='circle'))?1:0,best:3,
+  story:'주문서: "큰 세모와 작은 원을 보내 주세요. 작은 세모와 큰 원은 필요 없어요."',goal:'큰 세모이거나 작은 원이면 부츠 1',
+  hints:['"큰 세모" 감지기와 "작은 원" 감지기를 따로 만들어요.','"작은"은 큰 센서의 반대예요.','두 감지기를 OR로 합쳐요.','문지기 3개 도전: 먼저 "큰 원 또는 큰 세모"를 찾아요. 그 결과를 원 센서와 XOR하면 큰 원은 빠지고 작은 원이 들어와요.'],reflect:'18가지 물건을 모두 확인하는 검사가 왜 필요할까요? 몇 개만 확인하면 어떤 일이 생길까요?'},
+ {id:'S9',ch:3,title:'빨강 센서가 고장 났어요',sensor:true,ins:sn('yellow','blue','triangle'),outs:['부츠'],gates:['NOT','AND','OR','XOR','NAND','NOR'],f:(v,it)=>it.c==='red'?1:0,best:1,newGate:'NOR',
+  story:'큰일이에요! 빨강 센서가 고장 났어요. 남은 센서는 노랑, 파랑, 세모뿐이에요. 그래도 빨간 물건만 골라 차야 해요.',goal:'빨간 물건이 오면 부츠 1 (빨강 센서 없이)',
+  hints:['빨간 물건은 "노랑도 아니고 파랑도 아닌" 물건이에요.','NOT 두 개와 AND로 풀 수도 있고, 새 문지기 NOR 하나로도 풀 수 있어요.'],reflect:'"A도 아니고 B도 아니다"를 문지기로 나타내는 방법 두 가지를 비교해 봐요.'},
+ {id:'S8',ch:3,title:'두 개의 부츠',sensor:true,ins:sn('red','circle'),outs:['부츠1','부츠2'],gates:['NOT','AND','OR','XOR','NAND','NOR'],f:(v,it)=>[(it.c==='red'&&it.s==='circle')?1:0,(it.c==='red'&&it.s!=='circle')?1:0],best:2,intro:'twoBoot',
+  story:'이제 부츠가 두 개예요. 부츠1은 빨간 원을 오른쪽 상자로, 부츠2는 원이 아닌 빨간 물건을 왼쪽 상자로 보내요. 빨갛지 않은 물건은 그냥 지나가요.',goal:'부츠1: 빨간 원, 부츠2: 원이 아닌 빨간 물건',
+  hints:['센서 하나의 신호를 여러 문지기에 나눠 줄 수 있어요. 출력 동그라미에서 전선을 한 번 더 끌어 보세요.','빨강 센서는 두 부츠 모두에게 필요해요.','문지기 2개 도전: 부츠2는 "빨간데 부츠1이 차지 않은 물건"이에요. 빨강 신호와 부츠1 신호가 서로 다를 때를 생각해 봐요.'],reflect:'신호 하나를 두 곳에 나눠 쓰면 문지기를 어떻게 아낄 수 있었나요?'},
+ {id:'S12',ch:3,title:'공장장의 최종 주문',boss:true,sensor:true,sizes:true,ins:sn('big','red','blue','yellow','triangle'),outs:['부츠1','부츠2'],gates:['NOT','AND','OR','XOR','NAND','NOR'],
+  f:(v,it)=>[((it.z==='big'&&it.c==='red')||(it.z!=='big'&&it.c==='blue'))?1:0,(it.c==='yellow'&&it.s==='triangle')?1:0],best:3,
+  story:'공장장님의 마지막 주문이에요. 부츠1은 큰 빨강과 작은 파랑을 오른쪽 상자로, 부츠2는 노란 세모를 크기에 상관없이 왼쪽 상자로 보내 주세요. 나머지는 모두 통과!',goal:'부츠1: 큰 빨강 또는 작은 파랑 · 부츠2: 노란 세모',
+  hints:['부츠1과 부츠2를 따로따로 생각해요. 두 부츠가 함께 차야 하는 물건은 없어요.','부츠1은 "큰 세모, 작은 원" 단계와 모양이 같아요.','"크기에 상관없이"는 큰 센서를 쓰지 않아도 된다는 뜻이에요.','문지기 3개 도전: 큰 빨강과 작은 파랑은 "큰 센서와 빨강 센서의 값이 같은" 물건이에요. 여기서 노랑만 빼면 돼요.'],reflect:'큰 문제를 작은 문제로 나누어 푼 경험을 적어 봐요. 다른 과목에서도 쓸 수 있을까요?'},
+ {id:'M1',ch:4,title:'이진수 짝수 탐지기',ins:sw('4자리','2자리','1자리'),outs:['짝수'],gates:['NOT','AND','OR','XOR'],f:v=>v[2]?0:1,best:1,intro:'binaryNum',decIn:[{h:'수',f:v=>v[0]*4+v[1]*2+v[2]}],
+  story:'스위치 세 개가 이진수 하나를 나타내요. 왼쪽부터 4의 자리, 2의 자리, 1의 자리예요. 예를 들어 1 0 1은 4+1=5예요. 이 수가 짝수일 때만 불을 켜 주세요.',goal:'세 자리 이진수가 짝수이면 1',
+  hints:['진리표의 "수" 열에서 짝수인 줄을 찾아봐요. 그 줄들은 어느 스위치가 모두 같나요?','짝수인지는 1의 자리만 보면 알 수 있어요.'],reflect:'십진수도 끝자리만 보면 짝수인지 알 수 있어요. 이진수와 무엇이 같고 무엇이 다른가요?'},
+ {id:'M2',ch:4,title:'5 이상만 탈 수 있어요',ins:sw('4자리','2자리','1자리'),outs:['탑승'],gates:['NOT','AND','OR','XOR'],f:v=>(v[0]*4+v[1]*2+v[2])>=5?1:0,best:2,decIn:[{h:'수',f:v=>v[0]*4+v[1]*2+v[2]}],
+  story:'놀이기구는 번호표가 5 이상인 친구만 탈 수 있어요. 번호표는 세 자리 이진수예요. 5, 6, 7일 때만 불을 켜 주세요.',goal:'이진수가 5 이상이면 1',
+  hints:['5, 6, 7은 모두 4의 자리가 1이에요. 그런데 4(100)는 빼야 해요.','4의 자리가 1이고, 그리고 2의 자리나 1의 자리 중 하나라도 1이면 돼요.'],reflect:'4의 자리 스위치 하나가 수의 크기를 가장 많이 바꾸는 까닭을 설명해 봐요.'},
+ {id:'L16',ch:4,title:'홀수 탐정',ins:sw('A','B','C'),outs:['홀수'],gates:['NOT','AND','OR','XOR'],f:v=>(v[0]+v[1]+v[2])%2,best:2,
+  story:'세 스위치 중 켜진 것의 개수가 홀수(1개 또는 3개)이면 탐정 불이 켜져요.',
+  goal:'1의 개수가 홀수일 때 1',
+  hints:['XOR는 두 입력 중 1의 개수가 홀수일 때 1이에요.','A와 B를 XOR한 결과를 C와 다시 XOR!'],
+  reflect:'스위치가 4개라면 문지기가 몇 개 필요할까요?'},
+ {id:'M3',ch:4,title:'누가 더 클까?',ins:sw('A','B'),outs:['A가 큼','같음','B가 큼'],gates:['NOT','AND','OR','XOR','NAND','NOR'],f:v=>[v[0]&(1-v[1]),v[0]===v[1]?1:0,(1-v[0])&v[1]],best:4,
+  story:'한 자리 이진수 A와 B를 비교하는 전자 저울을 만들어요. 세 전구 중 언제나 딱 하나만 켜져야 해요.',goal:'A>B, A=B, A<B 중 맞는 전구 하나만 1',
+  hints:['"A가 큼"은 A=1이고 B=0일 때뿐이에요.','"같음"은 나머지 두 전구가 모두 꺼졌을 때예요. "모두 0일 때만 1"인 문지기는 무엇일까요?','문지기 4개 도전: A와 "B의 반대"를 XOR하면 두 수가 같은지 알 수 있어요.'],reflect:'세 전구 중 언제나 하나만 켜지는 까닭을 설명해 봐요.'},
+ {id:'M4',ch:4,title:'같은 수 찾기',ins:sw('A2','A1','B2','B1'),outs:['같음'],gates:['NOT','AND','OR','XOR','NAND','NOR'],f:v=>(v[0]===v[2]&&v[1]===v[3])?1:0,best:3,
+  decIn:[{h:'A',f:v=>v[0]*2+v[1]},{h:'B',f:v=>v[2]*2+v[3]}],
+  story:'두 자리 이진수 A와 B가 같은 수인지 확인하는 비밀번호 검사기를 만들어요. A2는 A의 2의 자리, A1은 A의 1의 자리예요. B도 같아요.',goal:'A와 B가 같은 수이면 1',
+  hints:['자리마다 따로 비교해요. 2의 자리끼리, 1의 자리끼리.','XOR는 "다르면 1"이에요. 두 자리 모두 다르지 않아야 같은 수예요.'],reflect:'비밀번호가 네 자리 이진수라면 문지기가 몇 개 필요할까요?'},
+ {id:'L15',ch:4,title:'반쪽 덧셈기',ins:sw('A','B'),outs:['합','올림'],gates:['NOT','AND','OR','XOR'],f:v=>[v[0]^v[1],v[0]&v[1]],best:2,intro:'binary',decIn:[{h:'A+B',f:v=>v[0]+v[1]}],decOut:{h:'결과',f:o=>o[1]*2+o[0]},
+  story:'컴퓨터는 0과 1만으로 덧셈을 해요. 1+1=2는 이진수로 10이에요. 합 자리에는 0, 올림 자리에는 1이 나와야 해요.',
+  goal:'A+B의 결과를 이진수 두 자리(올림, 합)로 나타내기',
+  hints:['진리표의 "합" 열을 보세요. 이미 배운 문지기의 규칙과 똑같아요.','"올림"은 둘 다 1일 때만 1이에요.'],
+  reflect:'반쪽 덧셈기를 두 개 이으면 더 큰 수도 더할 수 있어요. 창작실에서 "부품 상자"로 만들어 도전해 봐요.'},
+ {id:'M5',ch:4,title:'온 덧셈기',ins:sw('A','B','C'),outs:['합','올림'],gates:['NOT','AND','OR','XOR','NAND','NOR'],f:v=>{const t=v[0]+v[1]+v[2];return[t&1,t>>1&1]},best:5,
+  decIn:[{h:'A+B+C',f:v=>v[0]+v[1]+v[2]}],decOut:{h:'결과',f:o=>o[1]*2+o[0]},
+  story:'두 자리 이상을 더하려면 오른쪽 자리에서 넘어온 올림(C)까지 세 수를 더해야 해요. A+B+C를 합과 올림으로 나타내요. 1+1+1=3은 이진수로 11이에요.',goal:'A+B+C의 결과를 올림(2의 자리)과 합(1의 자리)으로',
+  hints:['반쪽 덧셈기 두 개를 이어 붙인다고 생각해 봐요.','A와 B를 XOR하고, 그 결과를 C와 다시 XOR하면 합이에요.','올림은 "A와 B가 모두 1"이거나 "C와 (A XOR B)가 모두 1"일 때 생겨요.'],reflect:'반쪽 덧셈기와 온 덧셈기는 무엇이 다른가요? 왜 이름에 "반쪽"과 "온"이 붙었을까요?'},
+ {id:'M6',ch:4,title:'두 자리 덧셈기',boss:true,ins:sw('A2','A1','B2','B1'),outs:['합4','합2','합1'],gates:['NOT','AND','OR','XOR','NAND','NOR'],f:v=>{const t=(v[0]*2+v[1])+(v[2]*2+v[3]);return[t>>2&1,t>>1&1,t&1]},best:7,
+  decIn:[{h:'A',f:v=>v[0]*2+v[1]},{h:'B',f:v=>v[2]*2+v[3]}],decOut:{h:'A+B',f:o=>o[0]*4+o[1]*2+o[2]},
+  story:'드디어 진짜 계산기예요! 두 자리 이진수 A와 B를 더해서 세 자리 결과를 내요. 예를 들어 11(3) + 01(1) = 100(4)이에요.',goal:'A+B의 결과를 합4, 합2, 합1 세 자리로',
+  hints:['1의 자리는 A1과 B1만 더하면 돼요. 반쪽 덧셈기!','2의 자리는 A2, B2, 그리고 1의 자리에서 넘어온 올림까지 셋을 더해요. 온 덧셈기!','온 덧셈기에서 나온 올림이 합4가 돼요.'],reflect:'자리를 하나 더 늘리려면 무엇을 더 이으면 될까요? 컴퓨터 속 덧셈기가 어떻게 생겼을지 상상해 봐요.'}
+];
+
+/* ---------- 저장소 ---------- */
+let PROG=store.get('prog',{}), NOTES=store.get('notes',{}), PARTS=store.get('parts',[]), MYPROB=store.get('myprob',[]);
+let TEACHER=store.get('teacher',false);
+const saveAll=()=>{store.set('prog',PROG);store.set('notes',NOTES);store.set('parts',PARTS);store.set('myprob',MYPROB);store.set('teacher',TEACHER)};
+const unlocked=i=>TEACHER||i===0||!!PROG[LEVELS[i-1].id];
+
+/* ---------- 상태 ---------- */
+const S={mode:null,level:null,nodes:[],wires:[],vals:[],sel:null,selWire:null,pending:null,drag:null,hist:[],step:null,log:[],results:null,testing:false,tab:'mission',hintN:0,nid:1,item:null};
+
+/* ---------- 부품 모양 계산 ---------- */
+const spread=(k,h)=>Array.from({length:k},(_,i)=>Math.round(h*(i+1)/(k+1)));
+function geo(n){
+  if(n.t==='IN')return{w:130,h:64,inP:[],outP:[{x:130,y:32}]};
+  if(n.t==='OUT')return{w:110,h:96,inP:[{x:0,y:44}],outP:[]};
+  if(n.t==='BOX'){const b=n.bx,k=Math.max(b.nIn,b.nOut,2),h=k*28+30;return{w:140,h,inP:spread(b.nIn,h).map(y=>({x:0,y})),outP:spread(b.nOut,h).map(y=>({x:140,y}))}}
+  const d=GATES[n.t];return{w:100,h:70,inP:d.ins===1?[{x:0,y:35}]:[{x:0,y:22},{x:0,y:48}],outP:[{x:100,y:35}]};
+}
+const node=id=>S.nodes.find(n=>n.id===id);
+function portPos(id,dir,p){const n=node(id),g=geo(n),pt=dir==='o'?g.outP[p]:g.inP[p];return{x:n.x+pt.x,y:n.y+pt.y}}
+function wirePath(a,b){const dx=Math.max(40,Math.abs(b.x-a.x)/2);return `M${a.x},${a.y} C${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x},${b.y}`}
+const inputsOf=()=>S.nodes.filter(n=>n.t==='IN').sort((a,b)=>a.idx-b.idx);
+const outputsOf=()=>S.nodes.filter(n=>n.t==='OUT').sort((a,b)=>a.idx-b.idx);
+const gateCount=()=>S.nodes.filter(n=>n.t!=='IN'&&n.t!=='OUT').length;
+const bitsIdx=a=>a.reduce((s,v)=>s*2+(v?1:0),0);
+const combos=n=>Array.from({length:1<<n},(_,r)=>Array.from({length:n},(_,i)=>(r>>(n-1-i))&1));
+
+/* ---------- 노셔널 머신: 신호 계산 ---------- */
+function simulate(vals){
+  const inW={},adj={},indeg={};
+  S.nodes.forEach(n=>{adj[n.id]=[];indeg[n.id]=0});
+  S.wires.forEach(w=>{(inW[w.to]||(inW[w.to]={}))[w.tp]=w;adj[w.from].push(w.to);indeg[w.to]++});
+  const q=S.nodes.filter(n=>indeg[n.id]===0).map(n=>n.id),order=[];
+  while(q.length){const id=q.shift();order.push(id);adj[id].forEach(t=>{if(--indeg[t]===0)q.push(t)})}
+  const out={},ins={},depth={};
+  for(const id of order){
+    const n=node(id),g=geo(n);
+    const iv=g.inP.map((_,p)=>{const w=inW[id]&&inW[id][p];return w?((out[w.from]||[])[w.fp]||0):0});
+    iv.conn=g.inP.map((_,p)=>!!(inW[id]&&inW[id][p]));
+    let d=0;g.inP.forEach((_,p)=>{const w=inW[id]&&inW[id][p];if(w)d=Math.max(d,depth[w.from]+1)});
+    if(n.t!=='IN'&&d===0)d=1;
+    depth[id]=d;ins[id]=iv;
+    if(n.t==='IN')out[id]=[vals[n.idx]||0];
+    else if(n.t==='OUT')out[id]=[];
+    else if(n.t==='BOX')out[id]=n.bx.table[bitsIdx(iv)].slice();
+    else out[id]=GATES[n.t].fn(iv);
+  }
+  const maxD=Math.max(0,...Object.values(depth));
+  return{out,ins,depth,maxD};
+}
+const resultOf=sim=>outputsOf().map(o=>sim.ins[o.id]?sim.ins[o.id][0]:0);
+function reaches(from,to){ // from에서 신호를 따라가면 to에 닿는가?
+  const seen=new Set(),st=[from];
+  while(st.length){const c=st.pop();if(c===to)return true;if(seen.has(c))continue;seen.add(c);S.wires.filter(w=>w.from===c).forEach(w=>st.push(w.to))}
+  return false;
+}
+
+/* ---------- 볼트의 말 ---------- */
+function say(html,mood=''){const el=$('#say');el.className='say '+mood;el.innerHTML=html}
+
+/* ---------- 되돌리기 ---------- */
+function snap(){return JSON.stringify({nodes:S.nodes,wires:S.wires})}
+function pushHist(){S.hist.push(snap());if(S.hist.length>80)S.hist.shift()}
+function undo(){if(!S.hist.length){say('더 되돌릴 것이 없어요.');return}const o=JSON.parse(S.hist.pop());S.nodes=o.nodes;S.wires=o.wires;S.sel=null;S.step=null;changed();say('한 걸음 되돌렸어요.')}
+
+/* =========================================================
+   보드 그리기 (글래스박스)
+   ========================================================= */
+let rafId=0;
+function renderBoard(){
+  const sim=simulate(S.vals);S.sim=sim;
+  const step=S.step,known=id=>!step||sim.depth[id]<=step.d;
+  const bw=board.clientWidth||1000,bh=board.clientHeight||620,vsc=Math.min(bw/1000,bh/620)||1,HR=Math.round(Math.min(26,Math.max(15,11/vsc)));
+  let h='';
+  // 입출력 구역 안내
+  h+=`<text class="io-lab" x="20" y="24">입력 (신호가 나오는 곳)</text><text class="io-lab" x="980" y="24" text-anchor="end">출력 (결과가 도착하는 곳)</text>`;
+  S.wires.forEach((w,i)=>{
+    if(!node(w.from)||!node(w.to))return;
+    const a=portPos(w.from,'o',w.fp),b=portPos(w.to,'i',w.tp),d=wirePath(a,b);
+    const v=(sim.out[w.from]||[])[w.fp];const cls=!known(w.from)?'unk':(v?'on':'off');
+    h+=`<g class="wire ${cls}" data-wire="${i}"><path class="hit" d="${d}"/><path class="base" d="${d}"/><path class="flow" d="${d}"/></g>`;
+  });
+  if(S.drag&&S.drag.kind==='wire'&&S.drag.moved){
+    const a=portPos(S.drag.node,S.drag.dir,S.drag.port),b=S.drag.cur;
+    const d=S.drag.dir==='o'?wirePath(a,b):wirePath(b,a);
+    h+=`<g class="wire temp"><path class="base" d="${d}"/></g>`;
+  }
+  for(const n of S.nodes){
+    const g=geo(n),k=known(n.id),iv=sim.ins[n.id]||[],ov=sim.out[n.id]||[];
+    const cls=['node','t-'+n.t];if(S.sel===n.id)cls.push('sel');
+    h+=`<g class="${cls.join(' ')}" data-node="${n.id}" transform="translate(${n.x},${n.y})">`;
+    if(step&&sim.depth[n.id]===step.d)h+=`<rect class="ring" x="-10" y="-10" width="${g.w+20}" height="${g.h+20}" rx="16"/>`;
+    h+=nodeBody(n,g,k,iv,ov);
+    // 포트
+    g.inP.forEach((p,i)=>{
+      const v=k&&iv[i]?1:0,wa=!step&&iv.conn&&!iv.conn[i];
+      if(wa)h+=`<circle class="warn" cx="${p.x}" cy="${p.y}" r="12"/>`;
+      const pend=S.pending&&S.pending.node===n.id&&S.pending.dir==='i'&&S.pending.port===i;
+      h+=`<circle class="port ${v?'v1':''} ${pend?'pend':''}" cx="${p.x}" cy="${p.y}" r="7"/><circle class="porthit" data-port="i:${i}" cx="${p.x}" cy="${p.y}" r="${HR}"/>`;
+    });
+    g.outP.forEach((p,i)=>{
+      const v=k&&ov[i]?1:0;const pend=S.pending&&S.pending.node===n.id&&S.pending.dir==='o'&&S.pending.port===i;
+      h+=`<circle class="port ${v?'v1':''} ${pend?'pend':''}" cx="${p.x}" cy="${p.y}" r="7"/>`;
+      if(n.t!=='IN')h+=`<text class="vbub ${k?(v?'v1':'v0'):'v0'}" x="${p.x+6}" y="${p.y-11}">${k?v:'?'}</text>`;
+      h+=`<circle class="porthit" data-port="o:${i}" cx="${p.x}" cy="${p.y}" r="${HR}"/>`;
+    });
+    h+=`</g>`;
+  }
+  if(S.drag&&S.drag.kind==='node'&&S.drag.moved&&isDeletable(node(S.drag.id))){
+    h+=`<g class="trash ${S.drag.overTrash?'hot':''}"><rect x="400" y="552" width="200" height="54" rx="14"/><text x="500" y="585" text-anchor="middle">여기에 놓으면 지워요</text></g>`;
+  }
+  $('#layer').innerHTML=h;
+}
+function nodeBody(n,g,k,iv,ov){
+  const v=k?(n.t==='OUT'?(iv[0]||0):(ov[0]||0)):0;
+  if(n.t==='IN'){
+    const lab=n.label;
+    if(n.sensor){
+      return `<rect class="nbox" width="130" height="64" rx="14"/>
+      <circle cx="30" cy="32" r="18" class="sens-lens ${v?'v1':''}"/>
+      <g transform="translate(30,32)">${sensorGlyph(n.sensor)}</g>
+      <text class="nlab" x="56" y="28">${esc(lab)}</text>
+      <text class="nsmall" x="56" y="48">${k?(v?'1 감지':'0'):'?'}</text>`;
+    }
+    return `<rect class="nbox" width="130" height="64" rx="14" style="cursor:pointer"/>
+      <rect x="12" y="18" width="48" height="28" rx="14" style="fill:${v?'var(--on)':'var(--off)'};stroke:var(--stroke);stroke-width:2.5"/>
+      <circle cx="${v?46:26}" cy="32" r="10" style="fill:var(--panel);stroke:var(--stroke);stroke-width:2.5"/>
+      <text class="ntext" x="70" y="30" style="font-size:${lab.length>2?16:20}px">${esc(lab)}</text>
+      <text class="nsmall" x="70" y="50">${k?(v?'1 켜짐':'0 꺼짐'):'?'}</text>`;
+  }
+  if(n.t==='OUT'){
+    const lab=n.label;
+    if(n.boot){
+      return `<line class="stub" x1="0" y1="44" x2="20" y2="44" style="stroke:var(--stroke);stroke-width:2.5"/>
+      <rect class="nbox" x="18" y="8" width="88" height="74" rx="14"/>
+      <g class="bootg ${v?'v1':''}"><use href="#bootIcon" x="28" y="18" width="70" height="60"/></g>
+      <text class="nlab" x="62" y="104" text-anchor="middle">${esc(lab)} · ${k?v:'?'}</text>`;
+    }
+    return `<line x1="0" y1="44" x2="30" y2="44" style="stroke:var(--stroke);stroke-width:2.5"/>
+      <circle class="glowc ${v?'v1':''}" cx="60" cy="40" r="46"/>
+      <circle class="bulb ${v?'v1':''}" cx="60" cy="40" r="26"/>
+      <path d="M52 44 L56 34 L60 44 L64 34 L68 44" style="fill:none;stroke:var(--stroke);stroke-width:2"/>
+      <rect x="49" y="64" width="22" height="14" rx="3" style="fill:var(--off);stroke:var(--stroke);stroke-width:2.5"/>
+      <text class="nlab" x="60" y="100" text-anchor="middle">${esc(lab)} · ${k?v:'?'}</text>`;
+  }
+  if(n.t==='BOX'){
+    const b=n.bx;let s=`<rect class="gbody" width="${g.w}" height="${g.h}" rx="12" style="fill:var(--g-box)"/>
+      <rect x="6" y="6" width="${g.w-12}" height="18" rx="6" style="fill:var(--panel);stroke:var(--stroke);stroke-width:1.5"/>
+      <text class="glabel" x="${g.w/2}" y="19" text-anchor="middle" style="font-size:11px">부품 상자</text>
+      <text class="gko" x="${g.w/2}" y="${g.h/2+14}" text-anchor="middle" style="fill:var(--ink);font-size:16px">${esc(b.name)}</text>`;
+    g.inP.forEach((p,i)=>s+=`<text class="nsmall" x="12" y="${p.y+4}">${esc((b.inL||[])[i]||'')}</text>`);
+    g.outP.forEach((p,i)=>s+=`<text class="nsmall" x="${g.w-12}" y="${p.y+4}" text-anchor="end">${esc((b.outL||[])[i]||'')}</text>`);
+    return s;
+  }
+  return gateShape(n.t)+`<text class="gko" x="50" y="88" text-anchor="middle">${GATES[n.t].ko}</text>`;
+}
+const isDeletable=n=>n&&n.t!=='IN'&&n.t!=='OUT';
+
+/* =========================================================
+   직접 조작: 끌기, 연결, 지우기
+   ========================================================= */
+const board=$('#board');
+function svgPt(e){const pt=board.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=board.getScreenCTM();return m?pt.matrixTransform(m.inverse()):{x:0,y:0}}
+function schedule(){if(rafId)return;rafId=requestAnimationFrame(()=>{rafId=0;renderBoard()})}
+
+board.addEventListener('pointerdown',e=>{
+  if(S.testing)return;
+  const p=svgPt(e);
+  const portEl=e.target.closest('[data-port]'),nodeEl=e.target.closest('[data-node]'),wireEl=e.target.closest('[data-wire]');
+  if(portEl&&nodeEl){
+    const [dir,port]=portEl.dataset.port.split(':');
+    S.drag={kind:'wire',node:+nodeEl.dataset.node,dir,port:+port,start:p,cur:p,moved:false};
+  }else if(nodeEl){
+    const n=node(+nodeEl.dataset.node);
+    S.drag={kind:'node',id:n.id,ox:p.x-n.x,oy:p.y-n.y,start:p,moved:false};
+  }else if(wireEl){
+    S.drag={kind:'wireclick',i:+wireEl.dataset.wire};
+  }else{
+    S.drag=null;if(S.pending){S.pending=null;say('연결을 취소했어요.')}
+    if(S.sel!==null){S.sel=null;renderSide()}
+    renderBoard();return;
+  }
+  board.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+board.addEventListener('pointermove',e=>{if(TEAM.r){const q=svgPt(e);TEAM.r.presence({cur:[Math.round(q.x),Math.round(q.y)]}).catch(()=>{})}});
+board.addEventListener('pointerleave',()=>{if(TEAM.r)TEAM.r.presence({cur:null}).catch(()=>{})});
+board.addEventListener('pointermove',e=>{
+  const d=S.drag;if(!d)return;const p=svgPt(e);
+  if(d.kind==='node'){
+    if(!d.moved&&Math.hypot(p.x-d.start.x,p.y-d.start.y)>5){d.moved=true;pushHist()}
+    if(d.moved){const n=node(d.id),g=geo(n);n.x=Math.max(0,Math.min(1000-g.w,p.x-d.ox));n.y=Math.max(30,Math.min(610-g.h,p.y-d.oy));d.overTrash=p.x>400&&p.x<600&&p.y>545;schedule();teamSend()}
+  }else if(d.kind==='wire'){
+    d.cur=p;if(!d.moved&&Math.hypot(p.x-d.start.x,p.y-d.start.y)>6)d.moved=true;if(d.moved)schedule();
+  }
+});
+board.addEventListener('pointerup',e=>{
+  const d=S.drag;S.drag=null;if(!d)return;
+  if(d.kind==='node'){
+    const n=node(d.id);
+    if(d.moved){
+      if(d.overTrash&&isDeletable(n)){removeNode(n.id,true);say('문지기를 치웠어요. 되돌리기로 다시 꺼낼 수 있어요.');return}
+      changed(false);return;
+    }
+    // 탭: 스위치 켜고 끄기 + 속마음 보기
+    if(n.t==='IN'&&!n.sensor){S.vals[n.idx]=S.vals[n.idx]?0:1;if(S.step)startStep(true);teamSend()}
+    else if(n.t==='IN'&&n.sensor){say('센서는 스스로 켜져요. <b>진리표</b>에서 물건을 골라 벨트 위에 올려 보세요.')}
+    S.sel=n.id;S.tab='glass';renderAll();return;
+  }
+  if(d.kind==='wireclick'){pushHist();S.wires.splice(d.i,1);changed();say('전선을 하나 지웠어요. 실수였다면 <b>되돌리기</b>를 눌러요.');return}
+  if(d.kind==='wire'){
+    if(d.moved){
+      const el=document.elementFromPoint(e.clientX,e.clientY);
+      const pe=el&&el.closest&&el.closest('[data-port]'),ne=pe&&pe.closest('[data-node]');
+      if(pe&&ne){const [dir,port]=pe.dataset.port.split(':');connect({node:d.node,dir:d.dir,port:d.port},{node:+ne.dataset.node,dir,port:+port})}
+      else say('전선을 동그라미 위에 놓아야 연결돼요. 빈 곳에 놓으면 연결되지 않아요.');
+      renderBoard();return;
+    }
+    const here={node:d.node,dir:d.dir,port:d.port};
+    if(S.pending){const a=S.pending;S.pending=null;if(a.node===here.node&&a.dir===here.dir&&a.port===here.port){say('선택을 취소했어요.');renderBoard();return}connect(a,here);renderBoard();return}
+    S.pending=here;say(here.dir==='o'?'좋아요! 이제 신호를 받을 <b>입력 동그라미</b>(부품 왼쪽)를 눌러요.':'좋아요! 이제 신호를 보낼 <b>출력 동그라미</b>(부품 오른쪽)를 눌러요.');renderBoard();
+  }
+});
+board.addEventListener('pointerdown',()=>{TEAM.sentSince=false},true);
+board.addEventListener('pointerup',()=>setTimeout(flushTeamPending,0));
+board.addEventListener('pointercancel',()=>{S.drag=null;renderBoard()});
+
+function connect(a,b){
+  if(a.dir===b.dir){
+    say(a.dir==='o'?'출력끼리는 이을 수 없어요. 신호는 <b>출력(오른쪽)</b>에서 나와서 <b>입력(왼쪽)</b>으로 들어가요.':'입력끼리는 이을 수 없어요. 한쪽은 신호를 내보내는 <b>출력(오른쪽 동그라미)</b>이어야 해요.','oops');return false}
+  const from=a.dir==='o'?a:b,to=a.dir==='o'?b:a;
+  if(from.node===to.node){say('문지기가 자기 자신에게 신호를 돌려줄 수는 없어요. 다른 부품과 이어 주세요.','oops');return false}
+  if(reaches(to.node,from.node)){say('이렇게 이으면 신호가 제자리를 <b>뱅글뱅글</b> 돌게 돼요! 이 게임의 신호는 왼쪽에서 오른쪽으로 한 방향으로만 흘러요.','oops');return false}
+  pushHist();
+  const old=S.wires.findIndex(w=>w.to===to.node&&w.tp===to.port);
+  let msg='연결했어요! 불빛이 흐르는지 살펴봐요.';
+  if(old>=0){S.wires.splice(old,1);msg='입력 구멍 하나에는 전선 하나만 들어가요. 원래 전선을 새 전선으로 바꿨어요.'}
+  if(S.wires.some(w=>w.from===from.node&&w.fp===from.port))msg+=' 출력 하나에서는 전선을 여러 갈래로 나눌 수 있어요.';
+  S.wires.push({from:from.node,fp:from.port,to:to.node,tp:to.port});
+  changed();say(msg,'yay');return true;
+}
+function removeNode(id,hist){if(hist)pushHist();S.nodes=S.nodes.filter(n=>n.id!==id);S.wires=S.wires.filter(w=>w.from!==id&&w.to!==id);if(S.sel===id)S.sel=null;changed()}
+function addGate(t,x,y,bx){
+  pushHist();const n={id:nextId(),t,x,y};if(bx)n.bx=JSON.parse(JSON.stringify(bx));
+  const g=geo(n);n.x=Math.max(150,Math.min(840-g.w,x-g.w/2));n.y=Math.max(30,Math.min(600-g.h,y-g.h/2));
+  S.nodes.push(n);S.sel=n.id;changed();
+  say(t==='BOX'?`"${esc(bx.name)}" 상자를 꺼냈어요. 상자 속 규칙은 <b>속마음 보기</b>에서 볼 수 있어요.`:`${GATES[t].ko}(${GATES[t].en}) 문지기를 놓았어요. 규칙: ${GATES[t].rule}.`);
+}
+function freeSpot(){
+  const hit=(x,y)=>S.nodes.some(n=>{const g=geo(n);return x-80<n.x+g.w+30&&x+80>n.x-30&&y-50<n.y+g.h+30&&y+50>n.y-30});
+  for(const y of [110,240,370,500])for(const x of [300,470,640])if(!hit(x,y))return{x,y};
+  const c=S.nodes.length;return{x:300+(c*37)%340,y:110+(c*53)%390};
+}
+
+/* 부품 상자(팔레트)에서 끌어오기 */
+function renderPalette(){
+  const lv=S.level,list=S.mode==='sandbox'?ALL_GATES:(lv.gates||[]);
+  let h='<h3>부품 상자</h3>';
+  if(!list.length&&!(S.mode==='sandbox'&&PARTS.length))h+='<div class="pempty">이번 단계는 문지기 없이 전선만으로 해결해요.</div>';
+  list.forEach(t=>{h+=`<div class="pcard" data-add="${t}" tabindex="0" role="button" aria-label="${GATES[t].ko} 문지기 추가">${gateMini(t)}<div><b>${GATES[t].ko} <span class="mono" style="font-size:12px">${GATES[t].en}</span></b><small>${GATES[t].rule}</small></div></div>`});
+  if(S.mode==='sandbox'){
+    h+='<h3 style="margin-top:8px">나만의 부품 상자</h3>';
+    if(!PARTS.length)h+='<div class="pempty">회로를 완성하고 위쪽 <b>부품 상자로 만들기</b>를 누르면 여기에 생겨요.</div>';
+    PARTS.forEach((p,i)=>{h+=`<div class="pcard" data-addbox="${i}" tabindex="0" role="button"><svg viewBox="0 0 62 44" width="62" height="44"><rect x="6" y="4" width="50" height="36" rx="7" fill="var(--g-box)" stroke="var(--stroke)" stroke-width="2.5"/><text x="31" y="27" text-anchor="middle" font-size="11" font-family="JetBrains Mono" fill="var(--ink)">${p.nIn}→${p.nOut}</text></svg><div><b>${esc(p.name)}</b><small>입력 ${p.nIn}개, 출력 ${p.nOut}개</small></div><button class="x" data-delpart="${i}" aria-label="부품 지우기">✕</button></div>`});
+  }
+  $('#palette').innerHTML=h;
+}
+let ghost=null;
+$('#palette').addEventListener('pointerdown',e=>{
+  if(e.target.closest('[data-delpart]'))return;
+  const c=e.target.closest('[data-add],[data-addbox]');if(!c||S.testing)return;
+  const t=c.dataset.add||'BOX',bx=c.dataset.addbox!==undefined?PARTS[+c.dataset.addbox]:null;
+  const st={x:e.clientX,y:e.clientY,moved:false};
+  c.setPointerCapture(e.pointerId);
+  const move=ev=>{
+    if(!st.moved&&Math.hypot(ev.clientX-st.x,ev.clientY-st.y)>6){st.moved=true;ghost=document.createElement('div');ghost.className='dragghost';ghost.innerHTML=c.querySelector('svg').outerHTML.replace(/width="62" height="44"/,'width="110" height="78"');document.body.appendChild(ghost)}
+    if(ghost){ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px'}
+  };
+  const up=ev=>{
+    c.removeEventListener('pointermove',move);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',up);
+    if(ghost){ghost.remove();ghost=null}
+    if(!st.moved){const f=freeSpot();addGate(t,f.x,f.y,bx);return}
+    const r=board.getBoundingClientRect();
+    if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom){const p=svgPt(ev);addGate(t,p.x,p.y,bx)}
+    else say('문지기를 회로판(점무늬 판) 위에 놓아 주세요.');
+  };
+  c.addEventListener('pointermove',move);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+});
+$('#palette').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const c=e.target.closest('[data-add],[data-addbox]');if(!c)return;e.preventDefault();const f=freeSpot();addGate(c.dataset.add||'BOX',f.x,f.y,c.dataset.addbox!==undefined?PARTS[+c.dataset.addbox]:null)});
+$('#palette').addEventListener('click',e=>{const d=e.target.closest('[data-delpart]');if(!d)return;const i=+d.dataset.delpart;const p=PARTS[i];PARTS.splice(i,1);saveAll();renderPalette();say(`"${esc(p.name)}" 부품을 목록에서 지웠어요. 이미 회로판에 놓인 상자는 그대로 남아 있어요.`)});
+
+document.addEventListener('keydown',e=>{
+  if($('#play').hidden||e.target.matches('input,textarea,select'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+  else if((e.key==='Delete'||e.key==='Backspace')&&S.sel!==null){const n=node(S.sel);if(isDeletable(n)){e.preventDefault();removeNode(n.id,true);say('선택한 부품을 지웠어요.')}}
+  else if(e.key==='Escape'){S.pending=null;S.sel=null;renderAll()}
+});
+
+/* =========================================================
+   단계 불러오기
+   ========================================================= */
+function buildCases(lv){
+  const arr=x=>Array.isArray(x)?x.map(v=>v?1:0):[x?1:0];
+  if(lv.sensor)return itemsFor(lv).map(it=>{const vals=lv.ins.map(i=>SENSORS[i.s].t(it)?1:0);return{vals,exp:arr(lv.f(vals,it)),item:it}});
+  if(lv.table)return combos(lv.ins.length).map((vals,r)=>({vals,exp:lv.table[r]}));
+  return combos(lv.ins.length).map(vals=>({vals,exp:arr(lv.f(vals))}));
+}
+function layoutIO(ins,outs,sensor){
+  const nodes=[];let id=1;
+  const sp=Math.min(130,500/Math.max(1,ins.length));
+  ins.forEach((x,i)=>nodes.push({id:id++,t:'IN',idx:i,label:x.l,sensor:x.s||null,x:16,y:Math.round(320-(ins.length-1)*sp/2+i*sp-32)}));
+  const so=Math.min(150,500/Math.max(1,outs.length));
+  outs.forEach((l,i)=>nodes.push({id:id++,t:'OUT',idx:i,label:l,boot:!!sensor,x:874,y:Math.round(320-(outs.length-1)*so/2+i*so-48)}));
+  return{nodes,nid:id};
+}
+function enterPlay(){ $('#home').hidden=true;$('#play').hidden=false;$('#homeBtn').hidden=false;window.scrollTo(0,0)}
+function loadLevel(lv,mode,quiet){
+  S.mode=mode;S.level=lv;lv.cases=buildCases(lv);
+  const wip=mode==='level'?store.get('wip.'+lv.id,null):(mode==='custom'?null:null);
+  const io=layoutIO(lv.ins,lv.outs,lv.sensor);
+  S.nodes=io.nodes;S.wires=[];S.nid=io.nid;
+  if(wip&&wip.nodes){S.nodes=wip.nodes;S.wires=wip.wires;S.nid=Math.max(...S.nodes.map(n=>n.id))+1}
+  S.vals=lv.ins.map(()=>0);S.item=null;S.hist=[];S.sel=null;S.pending=null;S.step=null;S.log=[];S.results=null;S.hintN=0;S.tab='mission';
+  if(lv.sensor)setCase(0,false);
+  enterPlay();renderPalette();renderToolbar();renderAll();
+  const chap=CHAPTERS.find(c=>c.n===lv.ch);
+  $('#crumb').textContent=mode==='level'?`${chap.n}장 ${chap.t} · ${LEVELS.indexOf(lv)+1}단계 ${lv.title}`:`친구 문제 · ${lv.title}`;
+  say(lv.sensor?'벨트 위에 물건이 올라왔어요. 센서 불빛을 보고, 부츠가 언제 차야 할지 생각해 봐요.':'부품 상자에서 문지기를 끌어 오고, 동그라미끼리 전선으로 이어 봐요.');
+  if(mode==='level'&&!quiet)showIntro(lv);
+  if(!quiet)teamSend(true);
+}
+function loadSandbox(data,quiet){
+  S.mode='sandbox';
+  const d=data||store.get('sandbox',null);
+  const lv={id:'sandbox',title:'창작실',ins:sw('A','B'),outs:['전구'],gates:ALL_GATES};
+  S.level=lv;
+  if(d&&d.nodes){S.nodes=d.nodes;S.wires=d.wires;S.nid=Math.max(0,...S.nodes.map(n=>n.id))+1}
+  else{const io=layoutIO(lv.ins,lv.outs,false);S.nodes=io.nodes;S.wires=[];S.nid=io.nid}
+  syncSandboxIO();
+  S.vals=inputsOf().map(()=>0);S.hist=[];S.sel=null;S.pending=null;S.step=null;S.log=[];S.results=null;S.tab='table';S.item=null;
+  enterPlay();renderPalette();renderToolbar();renderAll();
+  $('#crumb').textContent='창작실 · 내 마음대로 회로 만들기';
+  if(!quiet)teamSend(true);
+  say('여기는 자유롭게 만드는 창작실이에요. 스위치와 전구 개수도 바꿀 수 있어요. 만든 회로는 <b>부품 상자</b>나 <b>친구에게 낼 문제</b>로 바꿀 수 있어요.');
+}
+function syncSandboxIO(){
+  const ins=inputsOf(),outs=outputsOf();
+  S.level.ins=ins.map(n=>({l:n.label}));S.level.outs=outs.map(n=>n.label);
+  S.level.cases=combos(ins.length).map(vals=>({vals,exp:null}));
+}
+function relayoutIO(){
+  const ins=inputsOf(),outs=outputsOf();
+  const sp=Math.min(130,500/Math.max(1,ins.length));ins.forEach((n,i)=>{n.x=16;n.y=Math.round(320-(ins.length-1)*sp/2+i*sp-32)});
+  const so=Math.min(150,500/Math.max(1,outs.length));outs.forEach((n,i)=>{n.x=874;n.y=Math.round(320-(outs.length-1)*so/2+i*so-48)});
+}
+const IN_NAMES=['A','B','C','D'],OUT_NAMES=['전구1','전구2','전구3'];
+function sbAdjust(kind,delta){
+  const list=kind==='IN'?inputsOf():outputsOf(),max=kind==='IN'?4:3;
+  if(delta>0&&list.length>=max){say(kind==='IN'?'스위치는 4개까지 놓을 수 있어요. 진리표가 16줄이나 되거든요!':'전구는 3개까지예요.');return}
+  if(delta<0&&list.length<=1){say('적어도 하나는 있어야 해요.');return}
+  pushHist();
+  if(delta>0){const idx=list.length;S.nodes.push({id:nextId(),t:kind,idx,label:kind==='IN'?IN_NAMES[idx]:(idx===0?'전구':OUT_NAMES[idx]),x:0,y:0})}
+  else{const last=list[list.length-1];S.nodes=S.nodes.filter(n=>n.id!==last.id);S.wires=S.wires.filter(w=>w.from!==last.id&&w.to!==last.id)}
+  if(kind==='OUT'){const o=outputsOf();if(o.length>1)o.forEach((n,i)=>n.label=OUT_NAMES[i]);else o[0].label='전구'}
+  relayoutIO();syncSandboxIO();S.vals=inputsOf().map((_,i)=>S.vals[i]||0);S.results=null;changed();
+}
+
+/* 상태가 바뀔 때 */
+function changed(full=true){
+  if(S.mode==='level')store.set('wip.'+S.level.id,{nodes:S.nodes,wires:S.wires});
+  if(S.mode==='sandbox')store.set('sandbox',{nodes:S.nodes,wires:S.wires});
+  S.results=null;
+  if(S.step){S.step=null;renderToolbar()}
+  renderBoard();renderToolbarCount();if(full)renderSide();
+  teamSend();
+}
+function renderAll(){renderBoard();renderSide();renderStage();renderToolbarCount()}
+
+/* =========================================================
+   도구 막대
+   ========================================================= */
+function renderToolbar(){
+  let h='';
+  if(S.step){
+    h+=`<button class="btn go" data-act="stepnext">다음 단계 ▶</button><button class="btn" data-act="stepauto">끝까지 재생</button><button class="btn ghost" data-act="stepend">한 단계씩 보기 끝내기</button>`;
+  }else{
+    h+=`${TEAM.r?'':'<button class="btn small primary" data-act="team">함께 풀기</button>'}<button class="btn small" data-act="undo" title="Ctrl+Z">↶ 되돌리기</button><button class="btn small" data-act="clear">모두 치우기</button><button class="btn small" data-act="step">한 단계씩 보기</button>`;
+    if(S.mode==='sandbox'){
+      h+=`<span class="sp"></span><button class="btn small ghost" data-act="in+">스위치 +</button><button class="btn small ghost" data-act="in-">스위치 −</button><button class="btn small ghost" data-act="out+">전구 +</button><button class="btn small ghost" data-act="out-">전구 −</button>
+      <button class="btn small" data-act="mkbox">부품 상자로 만들기</button><button class="btn small primary" data-act="mkprob">친구 문제로 만들기</button>`;
+    }else{
+      h+=`<span class="sp"></span><span class="count" id="count"></span><button class="btn go" data-act="test">검사하기 ✓</button>`;
+    }
+  }
+  $('#toolbar').innerHTML=h;renderToolbarCount();
+}
+function renderToolbarCount(){const c=$('#count');if(!c||!S.level)return;const lv=S.level;c.innerHTML=`쓴 문지기 <b>${gateCount()}</b>개${lv.best!=null?` · 최소 기록 <b>${lv.best}</b>개`:''}`}
+$('#toolbar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||S.testing)return;
+  const a=b.dataset.act;
+  if(a==='undo')undo();
+  else if(a==='clear'){if(!S.nodes.some(isDeletable)&&!S.wires.length){say('이미 깨끗해요.');return}pushHist();S.nodes=S.nodes.filter(n=>!isDeletable(n));S.wires=[];S.sel=null;changed();say('회로판을 치웠어요. <b>되돌리기</b>로 다시 살릴 수 있어요.')}
+  else if(a==='step')startStep(false);
+  else if(a==='stepnext')stepNext();
+  else if(a==='stepauto')stepAuto();
+  else if(a==='stepend'){S.step=null;renderToolbar();renderAll();say('보통 모드로 돌아왔어요. 이제 모든 신호가 한꺼번에 흘러요.')}
+  else if(a==='test')runTest();
+  else if(a==='in+')sbAdjust('IN',1);else if(a==='in-')sbAdjust('IN',-1);
+  else if(a==='out+')sbAdjust('OUT',1);else if(a==='out-')sbAdjust('OUT',-1);
+  else if(a==='mkbox')openBoxMaker();
+  else if(a==='mkprob')openProbMaker();
+  else if(a==='team')openTeam();
+});
+
+/* =========================================================
+   한 단계씩 보기 (추적 실행)
+   ========================================================= */
+function startStep(silent){
+  const sim=simulate(S.vals);
+  S.step={d:0,max:sim.maxD};S.log=[];
+  const ins=inputsOf().map(n=>`${esc(n.label)}=${S.vals[n.idx]||0}`).join(', ');
+  S.log.push(`<b>0단계</b> 입력에서 신호가 출발해요: ${ins}`);
+  S.tab='glass';renderToolbar();renderAll();
+  if(!silent)say('신호가 한 칸씩 움직여요. 빨간 점선 테두리가 지금 일하는 부품이에요. <b>다음 단계 ▶</b>를 눌러 따라가 봐요.');
+}
+function stepNext(){
+  if(!S.step)return;const sim=simulate(S.vals);
+  if(S.step.d>=S.step.max){say('신호가 모두 도착했어요! 처음부터 다시 보려면 스위치를 바꾸거나 <b>한 단계씩 보기 끝내기</b>를 눌러요.','yay');return}
+  S.step.d++;
+  const now=S.nodes.filter(n=>sim.depth[n.id]===S.step.d);
+  now.forEach(n=>S.log.push(`<b>${S.step.d}단계</b> ${explainText(n,sim)}`));
+  if(S.step.d>=S.step.max){const r=resultOf(sim);S.log.push(`<b>도착!</b> 결과: ${outputsOf().map((o,i)=>esc(o.label)+'='+r[i]).join(', ')}`)}
+  renderAll();
+  const last=now[now.length-1];if(last)say(explainText(last,sim));
+}
+async function stepAuto(){if(!S.step)return;while(S.step&&S.step.d<S.step.max){stepNext();await sleep(900)}}
+
+/* =========================================================
+   속마음(글래스박스) 설명
+   ========================================================= */
+function explainText(n,sim){
+  const iv=sim.ins[n.id]||[],o=sim.out[n.id]||[];
+  const vs=iv.map((v,i)=>iv.conn&&!iv.conn[i]?`${v}(빈 구멍)`:v).join(', ');
+  if(n.t==='IN')return `${esc(n.label)}에서 신호 ${o[0]}이(가) 출발해요.`;
+  if(n.t==='OUT')return `${esc(n.label)}에 신호 ${iv[0]||0}이(가) 도착! ${iv[0]?(n.boot?'부츠가 뻥 차요.':'불이 켜져요.'):(n.boot?'부츠는 가만히 있어요.':'불이 꺼져 있어요.')}`;
+  if(n.t==='BOX')return `"${esc(n.bx.name)}" 상자가 규칙표에서 [${vs}] 줄을 찾아 [${o.join(', ')}]을(를) 내보내요.`;
+  const G=GATES[n.t],a=iv[0],b=iv[1],r=o[0];let why='';
+  switch(n.t){
+    case 'AND':why=r?'모두 1이라서':'0인 신호가 있어서';break;
+    case 'OR':why=r?'1인 신호가 있어서':'모두 0이라서';break;
+    case 'NOT':why=a?'1이 들어와서 반대인':'0이 들어와서 반대인';break;
+    case 'XOR':why=a!==b?'두 신호가 달라서':'두 신호가 같아서';break;
+    case 'NAND':why=(a&&b)?'모두 1이라서 AND의 반대인':'모두 1은 아니라서';break;
+    case 'NOR':why=(a||b)?'1인 신호가 있어서':'모두 0이라서';break;
+  }
+  return `${G.ko}(${G.en}) 문지기: [${vs}]이(가) 들어왔고, ${why} <b>${r}</b>을(를) 내보내요.`;
+}
+function chip(v,unk){return unk?'<span class="chip unk">?</span>':`<span class="chip ${v?'c1':''}">${v}</span>`}
+function renderGlass(){
+  const sim=S.sim;let h='';
+  const n=S.sel!=null?node(S.sel):null;
+  if(n){
+    const iv=sim.ins[n.id]||[],o=sim.out[n.id]||[];
+    h+='<div class="glass">';
+    if(n.t==='IN'){h+=`<h3>${esc(n.label)}</h3><p class="rule">${n.sensor?'센서: 벨트 위 물건이 '+esc(SENSORS[n.sensor].ko.replace(' 센서',''))+'이면 1을 내보내요.':'스위치: 누를 때마다 0과 1이 바뀌어요.'}</p><div class="flowline">지금 내보내는 신호 <span class="arr">→</span> ${chip(o[0])}</div>`}
+    else if(n.t==='OUT'){h+=`<h3>${esc(n.label)}</h3><p class="rule">${n.boot?'부츠: 1이 들어오면 물건을 차요.':'전구: 1이 들어오면 켜져요.'}</p><div class="flowline">들어온 신호 ${chip(iv[0]||0)} ${iv.conn&&!iv.conn[0]?'<span class="muted">(아직 전선이 없어요)</span>':''}</div>`}
+    else if(n.t==='BOX'){
+      const b=n.bx;h+=`<h3>부품 상자 "${esc(b.name)}"</h3><p class="rule">상자 속에는 회로가 숨어 있어요. 상자는 아래 규칙표대로 움직여요.</p><div class="flowline">${iv.map(v=>chip(v)).join(' ')} <span class="arr">→</span> ${o.map(v=>chip(v)).join(' ')}</div>`;
+      h+=boxTable(b,bitsIdx(iv));
+      h+=`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${S.mode==='sandbox'&&b.circuit?'<button class="btn small" data-g="openbox">상자 열어서 고치기</button>':''}<button class="btn small ghost" data-g="del">이 상자 지우기</button></div>`;
+    }else{
+      const G=GATES[n.t];
+      h+=`<div style="display:flex;gap:10px;align-items:center">${gateMini(n.t,72,50)}<div><h3>${G.ko} <span class="mono" style="font-size:14px">${G.en}</span> 문지기</h3><p class="rule" style="margin:0">규칙: ${G.rule}</p></div></div>`;
+      h+=`<div class="flowline">들어온 신호 ${iv.map((v,i)=>chip(v)+(iv.conn&&!iv.conn[i]?'<span class="muted">빈 구멍</span>':'')).join(' ')} <span class="arr">→</span> 내보낸 신호 ${chip(o[0])}</div>`;
+      h+=`<p style="margin:6px 0 0">${explainText(n,sim)}</p>`;
+      if(iv.conn&&iv.conn.some(c=>!c))h+=`<p class="muted" style="margin:6px 0 0">빨간 점선 동그라미는 비어 있는 입력 구멍이에요. 비어 있는 구멍은 늘 0(꺼짐)으로 생각해요.</p>`;
+      h+=gateTable(n.t,iv)+`<div style="margin-top:10px"><button class="btn small ghost" data-g="del">이 문지기 지우기</button></div>`;
+    }
+    h+='</div>';
+  }else{
+    h+=`<div class="glass"><h3>속마음 보기</h3><p class="rule" style="margin:0">회로판의 부품을 톡 누르면, 그 부품이 지금 무엇을 받고 무엇을 내보내는지 여기에 보여 줘요.</p></div>`;
+  }
+  h+=`<div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="font-size:17px">신호 따라가기 기록</h3>${S.step?'':'<button class="btn small" data-g="step">한 단계씩 보기</button>'}</div>`;
+  h+=S.log.length?`<ol class="log">${S.log.map(l=>`<li>${l}</li>`).join('')}</ol>`:`<p class="muted">한 단계씩 보기를 누르면 신호가 부품을 하나씩 지나가는 모습이 여기에 기록돼요.</p>`;
+  return h;
+}
+function gateTable(t,cur){
+  const G=GATES[t],rows=combos(G.ins);
+  const ci=cur?bitsIdx(cur):-1;
+  return `<div class="tt-wrap" style="margin-top:10px"><table class="tt"><thead><tr>${rows[0].map((_,i)=>`<th>입력${G.ins>1?i+1:''}</th>`).join('')}<th class="sep">결과</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i===ci?'cur':''}">${r.map(v=>`<td>${chip(v)}</td>`).join('')}<td class="sep">${chip(G.fn(r)[0])}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function boxTable(b,ci){
+  const rows=combos(b.nIn);
+  return `<div class="tt-wrap" style="margin-top:8px"><table class="tt"><thead><tr>${(b.inL||[]).map(l=>`<th>${esc(l)}</th>`).join('')}${(b.outL||[]).map((l,i)=>`<th class="${i===0?'sep':''}">${esc(l)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i===ci?'cur':''}">${r.map(v=>`<td>${chip(v)}</td>`).join('')}${b.table[i].map((v,j)=>`<td class="${j===0?'sep':''}">${chip(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/* =========================================================
+   오른쪽 패널: 미션 / 진리표 / 속마음
+   ========================================================= */
+function renderSide(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab?'true':'false'));
+  const tb=$('#tabbody');
+  if(S.tab==='mission')tb.innerHTML=renderMission();
+  else if(S.tab==='table')tb.innerHTML=renderTable();
+  else tb.innerHTML=renderGlass();
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;renderSide()});
+$('#tabbody').addEventListener('click',e=>{
+  const row=e.target.closest('[data-case]');
+  if(row&&!S.testing){setCase(+row.dataset.case,true);return}
+  const g=e.target.closest('[data-g]');if(!g)return;
+  const a=g.dataset.g;
+  if(a==='hint'){S.hintN++;renderSide()}
+  else if(a==='step')startStep(false);
+  else if(a==='del'){const n=node(S.sel);if(isDeletable(n)){removeNode(n.id,true);say('부품을 지웠어요.')}}
+  else if(a==='openbox'){const n=node(S.sel);pushHist();const c=JSON.parse(JSON.stringify(n.bx.circuit));S.nodes=c.nodes;S.wires=c.wires;S.nid=Math.max(...S.nodes.map(x=>x.id))+1;syncSandboxIO();S.vals=inputsOf().map(()=>0);S.sel=null;changed();say(`"${esc(n.bx.name)}" 상자를 열었어요. 속 회로를 고친 뒤 다시 <b>부품 상자로 만들기</b>를 눌러요.`)}
+  else if(a==='intro')showIntro(S.level);
+});
+function renderMission(){
+  const lv=S.level;
+  if(S.mode==='sandbox'){
+    return `<p class="eyebrow">창작실</p><h2 style="font-size:24px">내 마음대로 만들기</h2>
+    <p>모든 문지기를 쓸 수 있어요. 만들고 싶은 기계를 떠올려 보세요. 예를 들어 "비밀번호 두 자리가 맞을 때만 열리는 문", "세 친구 중 한 명만 손을 들었을 때 켜지는 불" 같은 것이요.</p>
+    <div class="goal"><b>만든 회로로 할 수 있는 일</b><br>· <b>부품 상자로 만들기</b>: 이 회로를 상자 하나로 포장해서 다른 회로 안에 넣어 써요.<br>· <b>친구 문제로 만들기</b>: 이 회로의 진리표를 목표로 하는 문제를 만들고, 코드로 친구나 후배에게 보내요.</p>
+    <p class="muted">회로는 이 브라우저에 자동으로 저장돼요.</p>`;
+  }
+  const chap=CHAPTERS.find(c=>c.n===lv.ch);
+  let h=`<p class="eyebrow">${S.mode==='level'?`${chap.n}장 · ${esc(chap.t)}`:'친구가 만든 문제'}</p><h2 style="font-size:24px">${esc(lv.title)}</h2><p>${esc(lv.story)}</p>`;
+  h+=`<div class="goal"><b>목표</b> ${esc(lv.goal||'진리표의 목표와 똑같이 움직이는 회로 만들기')}</div>`;
+  if(lv.note)h+=`<div class="note-box"><b style="font-family:var(--f-display);font-weight:400">만든 친구의 디자이너 노트</b><br>${esc(lv.note)}</div>`;
+  const hs=lv.hints||[];
+  if(hs.length){
+    hs.slice(0,S.hintN).forEach((t,i)=>h+=`<div class="hint"><b>힌트 ${i+1}</b> ${esc(t)}</div>`);
+    if(S.hintN<hs.length)h+=`<button class="btn small" data-g="hint">힌트 ${S.hintN+1} 보기 (${hs.length-S.hintN}개 남음)</button> `;
+  }
+  if(S.mode==='level')h+=`<button class="btn small ghost" data-g="intro">설명 다시 보기</button>`;
+  h+=`<p class="muted" style="margin-top:14px">사용할 수 있는 문지기: ${lv.gates.length?lv.gates.map(g=>GATES[g].ko).join(', '):'없음 (전선만)'}</p>`;
+  h+=`<p class="muted">조작법: 부품을 끌어서 옮겨요 · 동그라미끼리 끌어서 전선 연결 · 전선을 누르면 지워져요 · 부품을 아래 휴지통으로 끌면 지워져요</p>`;
+  return h;
+}
+function renderTable(){
+  const lv=S.level,sim=S.sim,cases=lv.cases,sandbox=S.mode==='sandbox';
+  const curVals=S.vals.join(''),hasItem=lv.sensor;
+  const nIn=lv.ins.length,nOut=lv.outs.length,dI=lv.decIn||[],dO=lv.decOut;
+  const dCell=v=>`<td><b class="mono" style="color:var(--accent)">${v}</b></td>`;
+  let h=`<p class="muted" style="margin-top:0">${sandbox?'내 회로가 만드는 진리표예요. 줄을 누르면 스위치가 그 값으로 바뀌어요.':(hasItem?'물건마다 센서 값과 부츠가 해야 할 일이에요. 줄을 누르면 그 물건이 벨트에 올라와요.':'모든 경우를 모은 표예요. 줄을 누르면 스위치가 그 값으로 바뀌어요.')}</p>`;
+  h+=`<div class="tt-wrap"><table class="tt"><thead><tr>${hasItem?'<th class="grp"></th>':''}<th class="grp" colspan="${nIn+dI.length}">입력</th>${sandbox?'':`<th class="grp sep" colspan="${nOut+(dO?1:0)}">목표</th>`}<th class="grp sep" colspan="${nOut+(dO?1:0)}">내 회로</th>${sandbox?'':'<th class="grp sep"></th>'}</tr><tr>${hasItem?'<th>물건</th>':''}${lv.ins.map(i=>`<th>${esc(i.s?SENSORS[i.s].ko.replace(' 센서',''):i.l)}</th>`).join('')}${dI.map(d=>`<th style="color:var(--accent)">${esc(d.h)}</th>`).join('')}${sandbox?'':lv.outs.map((o,i)=>`<th class="${i===0?'sep':''}">${esc(o)}</th>`).join('')+(dO?`<th style="color:var(--accent)">${esc(dO.h)}</th>`:'')}${lv.outs.map((o,i)=>`<th class="${i===0?'sep':''}">${esc(o)}</th>`).join('')}${dO?`<th style="color:var(--accent)">${esc(dO.h)}</th>`:''}${sandbox?'':'<th class="sep">결과</th>'}</tr></thead><tbody>`;
+  const saved=S.vals.slice();
+  cases.forEach((c,i)=>{
+    const r=resultOf(simulate(c.vals));
+    const cur=hasItem?(S.item&&S.item===c.item):c.vals.join('')===curVals;
+    const res=S.results?S.results[i]:undefined;
+    h+=`<tr class="row ${cur?'cur':''}" data-case="${i}">${hasItem?`<td><svg width="30" height="30" viewBox="-16 -16 32 32">${itemSVG(c.item,11)}</svg></td>`:''}${c.vals.map(v=>`<td>${chip(v)}</td>`).join('')}${dI.map(d=>dCell(d.f(c.vals))).join('')}${sandbox?'':c.exp.map((v,j)=>`<td class="${j===0?'sep':''}">${chip(v)}</td>`).join('')+(dO?dCell(dO.f(c.exp)):'')}${r.map((v,j)=>`<td class="${j===0?'sep':''}">${chip(v)}</td>`).join('')}${dO?dCell(dO.f(r)):''}${sandbox?'':`<td class="sep">${res===undefined?'<span class="muted">·</span>':(res?'<span class="res-ok">✓</span>':'<span class="res-bad">✗</span>')}</td>`}</tr>`;
+  });
+  S.vals=saved;S.sim=simulate(S.vals);
+  h+='</tbody></table></div>';
+  if(!sandbox){
+    const all=cases.every(c=>{const r=resultOf(simulate(c.vals));return r.every((v,j)=>v===c.exp[j])});
+    S.sim=simulate(S.vals);
+    h+=`<p class="muted">목표와 같은 줄: <b class="mono">${cases.filter(c=>{const r=resultOf(simulate(c.vals));return r.every((v,j)=>v===c.exp[j])}).length} / ${cases.length}</b>${all?' · 모두 같아요! 검사하기를 눌러 확인받아요.':''}</p>`;
+    S.sim=simulate(S.vals);
+  }
+  return h;
+}
+function setCase(i,user){
+  const c=S.level.cases[i];if(!c)return;
+  S.vals=c.vals.slice();
+  if(S.level.sensor){S.item=c.item;S.itemAnim='enter'}
+  if(S.step)startStep(true);
+  renderAll();
+  if(user){
+    teamSend();
+    if(S.level.sensor)say(`${itemName(c.item)}이(가) 벨트에 올라왔어요. 센서 불빛을 살펴봐요.`);
+    else say(`스위치를 ${S.level.ins.map((x,j)=>esc(x.l)+'='+c.vals[j]).join(', ')}(으)로 바꿨어요.`);
+  }
+}
+
+/* =========================================================
+   센서 공장 무대 (마이크로월드)
+   ========================================================= */
+function renderStage(){
+  const lv=S.level,wrap=$('#stageWrap');
+  if(!lv||!lv.sensor){wrap.hidden=true;return}
+  wrap.hidden=false;
+  const sim=S.sim,rs=resultOf(sim),two=rs.length>1;
+  const ins=inputsOf(),n=ins.length,x0=500-(n-1)*55;
+  let h=`<rect x="0" y="120" width="1000" height="26" fill="var(--off)"/><g clip-path="url(#beltclip)"><g class="belt-stripes">`;
+  for(let x=-40;x<1080;x+=40)h+=`<line x1="${x}" y1="120" x2="${x+20}" y2="146" stroke="var(--stroke)" stroke-width="3" opacity=".35"/>`;
+  h+=`</g></g><defs><clipPath id="beltclip"><rect x="0" y="120" width="1000" height="26"/></clipPath></defs>`;
+  h+=`<rect x="0" y="118" width="1000" height="4" fill="var(--stroke)"/><rect x="0" y="146" width="1000" height="4" fill="var(--stroke)"/>`;
+  ins.forEach((s,i)=>{
+    const x=x0+i*110,v=S.vals[s.idx]||0;
+    h+=`<line class="sensor-beam ${v?'v1':''}" x1="${x}" y1="42" x2="500" y2="92"/>`;
+    h+=`<rect x="${x-46}" y="6" width="92" height="30" rx="9" fill="var(--panel)" stroke="var(--stroke)" stroke-width="2"/><circle class="sens-lens ${v?'v1':''}" cx="${x-30}" cy="21" r="8"/><text class="st-lab" x="${x+4}" y="26" text-anchor="middle">${esc(SENSORS[s.sensor].ko.replace(' 센서',''))} ${v}</text>`;
+  });
+  if(S.item)h+=`<g transform="translate(500,96)"><g class="st-item ${S.itemAnim||''}">${itemSVG(S.item,20)}</g></g><text class="st-lab" x="500" y="166" text-anchor="middle">${esc(itemName(S.item))}</text>`;
+  h+=`<g transform="translate(404,58)"><g class="st-boot"><use href="#bootIcon" width="70" height="60"/></g></g>`;
+  if(two)h+=`<g transform="translate(596,58) scale(-1,1)"><g class="st-boot"><use href="#bootIcon" width="70" height="60" style="opacity:.92"/></g></g>`;
+  h+=`<text class="st-lab" x="${two?140:20}" y="108">▶ 벨트</text><text class="st-lab" x="980" y="108" text-anchor="end">${two?'부츠1':'부츠'}: ${rs[0]?'찬다!':'가만히'}</text>`;
+  if(two)h+=`<text class="st-lab" x="20" y="100">부츠2: ${rs[1]?'찬다!':'가만히'}</text><rect x="20" y="20" width="100" height="60" rx="8" fill="var(--accent2)" stroke="var(--stroke)" stroke-width="2"/><text class="st-lab" x="70" y="56" text-anchor="middle">부츠2 상자</text>`;
+  h+=`<rect x="880" y="20" width="100" height="60" rx="8" fill="var(--bad2)" stroke="var(--stroke)" stroke-width="2"/><text class="st-lab" x="930" y="56" text-anchor="middle">${two?'부츠1 상자':'골라낸 상자'}</text>`;
+  $('#stage').innerHTML=h;S.itemAnim='';S.kick=false;
+}
+
+/* =========================================================
+   검사하기
+   ========================================================= */
+async function runTest(fromPeer){
+  const lv=S.level;if(S.testing)return;
+  const unconnected=outputsOf().filter(o=>!S.wires.some(w=>w.to===o.id));
+  if(unconnected.length&&!S.wires.length){say('아직 아무것도 연결하지 않았어요. 부품의 동그라미끼리 전선으로 이어 봐요.','oops');return}
+  if(!fromPeer&&TEAM.r)TEAM.r.emit('test',{}).catch(()=>{});
+  S.testing=true;S.step=null;S.results=[];S.tab='table';S.sel=null;renderToolbar();
+  say('검사를 시작할게요. 모든 경우를 하나씩 넣어 볼게요!');
+  for(let i=0;i<lv.cases.length;i++){
+    const c=lv.cases[i];S.vals=c.vals.slice();
+    if(lv.sensor){S.item=c.item;S.itemAnim='enter'}
+    renderAll();
+    await sleep(lv.sensor?(lv.cases.length>9?340:480):(lv.cases.length>8?260:360));
+    const r=resultOf(S.sim),ok=r.every((v,j)=>v===c.exp[j]);S.results[i]=ok;
+    if(lv.sensor){
+      const g=document.querySelector('.st-item');
+      const bs=document.querySelectorAll('.st-boot');
+      if(r[0]){bs[0]&&bs[0].classList.add('kick');g&&g.classList.add('fly')}else if(r[1]){bs[1]&&bs[1].classList.add('kick');g&&g.classList.add('flyL')}else g&&g.classList.add('pass');
+      await sleep(lv.cases.length>9?380:480);
+    }
+    renderSide();
+  }
+  S.testing=false;renderToolbar();
+  setTimeout(flushTeamPending,0);
+  const bad=S.results.indexOf(false);
+  if(bad<0){success()}
+  else{
+    const c=lv.cases[bad],r=resultOf(simulate(c.vals));
+    const j=r.findIndex((v,k)=>v!==c.exp[k]);
+    const what=lv.sensor?`${itemName(c.item)}이(가) 왔을 때`:`${lv.ins.map((x,k)=>esc(x.l)+'='+c.vals[k]).join(', ')}일 때`;
+    const outL=esc(lv.outs[j]);
+    const should=lv.sensor?(c.exp[j]?'차야':'가만히 있어야'):(c.exp[j]?'1(켜짐)이어야':'0(꺼짐)이어야');
+    const got=lv.sensor?(r[j]?'차 버렸어요':'가만히 있었어요'):(r[j]?'1이 나왔어요':'0이 나왔어요');
+    const wrong=S.results.filter(x=>!x).length;
+    setCase(bad,false);
+    say(`아깝다! ${lv.cases.length}줄 중 ${wrong}줄이 달라요. ${bad+1}번째 줄: ${what} ${outL}은(는) ${should} 하는데 ${got}. 지금 그 경우로 맞춰 두었으니 <b>속마음 보기</b>나 <b>한 단계씩 보기</b>로 신호를 따라가 봐요.`,'oops');
+    S.tab='table';renderSide();
+  }
+}
+function success(){
+  const lv=S.level,gc=gateCount();
+  const mates=TEAM.r?TEAM.peers.filter(p=>!p.isMe).map(p=>esc(peerName(p))):[];
+  const mateLine=mates.length?`<p class="goal">함께 푼 친구: <b>${mates.join(', ')}</b></p>`:'';
+  if(S.mode==='custom'){const br=lv.boardRef,canReact=br&&CAP.me&&CAP.me.id&&CAP.me.id!==br.by;openModal(`<p class="eyebrow">친구 문제 해결</p><h2>해냈어요!</h2><p>친구가 낸 "${esc(lv.title)}" 문제를 문지기 ${gc}개로 풀었어요.</p>${mateLine}${canReact?`<label>문제를 만든 친구에게 한마디</label><div class="react">${REACT.map((r,i)=>`<button class="btn small" data-m="r:${i}">${r}</button>`).join('')}</div>`:''}<div class="actions"><button class="btn" data-m="close">회로 더 보기</button><button class="btn primary" data-m="home">처음 화면</button></div>`,a=>{if(a.startsWith('r:')){boardReact(br,+a.slice(2));document.querySelectorAll('.react .btn').forEach(b=>b.disabled=true);return}if(a==='home'){closeModal();showHome();return}closeModal()});say('성공! 친구에게 몇 개의 문지기로 풀었는지 알려 줘 볼까요?','yay');return}
+  const stars=gc<=lv.best?3:gc<=lv.best+2?2:1;
+  const prev=PROG[lv.id];if(!prev||stars>prev.stars||gc<prev.gates)PROG[lv.id]={stars:Math.max(stars,prev?prev.stars:0),gates:Math.min(gc,prev?prev.gates:99)};
+  saveAll();
+  say('성공! 모든 경우에서 목표와 똑같이 움직였어요.','yay');
+  const idx=LEVELS.indexOf(lv),next=LEVELS[idx+1];
+  const old=NOTES[lv.id]?NOTES[lv.id].t:'';
+  openModal(`<p class="eyebrow">${idx+1}단계 성공</p><h2>${esc(lv.title)} 해결!</h2>
+    <div class="stars" aria-label="별 ${stars}개">${'★'.repeat(stars)}<i>${'★'.repeat(3-stars)}</i></div>
+    <p style="text-align:center">문지기 <b class="mono">${gc}</b>개 사용 · 최소 기록 <b class="mono">${lv.best}</b>개${stars<3?'<br><span class="muted">더 적은 문지기로도 만들 수 있어요. 나중에 다시 도전해 봐요.</span>':''}</p>
+    ${mateLine}
+    ${lv.id==='L7'?'<p class="goal">새 문지기 <b>하나만(XOR)</b>이 열렸어요! 방금 만든 4개짜리 회로가 문지기 하나에 들어 있어요.</p>':''}
+    <label for="noteText">디자이너 노트: ${esc(lv.reflect||'어떻게 생각해서 풀었나요?')}</label>
+    <textarea id="noteText" placeholder="내 생각을 짧게 적어 봐요. 나중에 '나의 디자이너 노트'에서 다시 볼 수 있어요.">${esc(old)}</textarea>
+    <div class="actions"><button class="btn" data-m="stay">회로 다듬기</button><button class="btn primary" data-m="next">${next?'노트 저장하고 다음 단계':'노트 저장하고 처음 화면'}</button></div>`,
+    a=>{
+      const t=$('#noteText')?$('#noteText').value.trim():'';
+      if(t){NOTES[lv.id]={t,title:lv.title,date:new Date().toLocaleDateString('ko-KR')};saveAll()}
+      if(a==='next'){closeModal();next?loadLevel(next,'level'):showHome()}
+      else closeModal();
+    });
+}
+
+/* =========================================================
+   설명 카드 (새 개념 소개)
+   ========================================================= */
+function showIntro(lv){
+  const idx=LEVELS.indexOf(lv),chap=CHAPTERS.find(c=>c.n===lv.ch);
+  let extra='';
+  if(lv.intro==='signal')extra=`<div class="gatecard"><svg viewBox="0 0 140 98"><path d="M10 49 C50 49 90 49 130 49" stroke="var(--on)" stroke-width="7" fill="none"/><path d="M10 49 C50 49 90 49 130 49" stroke="#FFF6D6" stroke-width="2.5" stroke-dasharray="5 15" fill="none" class="flowdemo"/><text x="70" y="30" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" fill="var(--ink)">1</text><path d="M10 80 H130" stroke="var(--wire)" stroke-width="7"/><text x="70" y="96" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" fill="var(--ink2)">0</text></svg><div><b style="font-family:var(--f-display);font-weight:400;font-size:18px">전선 속 신호는 두 가지뿐</b><p style="margin:4px 0 0">노란 불빛이 흐르면 <b>1(켜짐)</b>, 회색이면 <b>0(꺼짐)</b>이에요. 신호는 부품의 <b>오른쪽 동그라미(출력)</b>에서 나와서 다른 부품의 <b>왼쪽 동그라미(입력)</b>로 들어가요.</p></div></div>`;
+  if(lv.intro==='sensor')extra=`<div class="gatecard"><svg viewBox="-70 -49 140 98"><circle r="30" fill="var(--on)" stroke="var(--stroke)" stroke-width="3"/><g>${itemSVG({c:'red',s:'circle'},14)}</g></svg><div><b style="font-family:var(--f-display);font-weight:400;font-size:18px">센서는 스스로 켜지는 스위치</b><p style="margin:4px 0 0">빨강 센서는 벨트 위 물건이 빨간색이면 1, 아니면 0을 내보내요. 부츠는 1을 받으면 물건을 차요. 모든 물건에 대해 부츠가 알맞게 움직이면 성공이에요.</p></div></div>`;
+  if(lv.intro==='binary')extra=`<div class="gatecard"><svg viewBox="0 0 140 98"><text x="70" y="40" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="22" fill="var(--ink)">1 + 1</text><text x="70" y="80" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="26" fill="var(--accent)">= 10₍₂₎</text></svg><div><b style="font-family:var(--f-display);font-weight:400;font-size:18px">이진수는 0과 1로만 세요</b><p style="margin:4px 0 0">십진수에서 9+1이 10이 되듯, 이진수에서는 1+1이 10이 돼요. 오른쪽 자리가 <b>합</b>, 왼쪽으로 넘어가는 수가 <b>올림</b>이에요.</p></div></div>`;
+  if(lv.intro==='size')extra=`<div class="gatecard"><svg viewBox="-70 -49 140 98"><g transform="translate(-28,0)">${itemSVG({c:'blue',s:'square',z:'big'},24)}</g><g transform="translate(34,8)">${itemSVG({c:'blue',s:'square',z:'small'},24)}</g></svg><div><b style="font-family:var(--f-display);font-weight:400;font-size:18px">새 센서: 큰 센서</b><p style="margin:4px 0 0">큰 물건이면 1, 작은 물건이면 0을 내보내요. 이제 물건은 색 3가지 × 모양 3가지 × 크기 2가지 = <b>18가지</b>예요. 센서가 하나 늘면 살펴볼 경우도 두 배가 돼요.</p></div></div>`;
+  if(lv.intro==='twoBoot')extra=`<div class="gatecard"><svg viewBox="0 0 140 98"><use href="#bootIcon" x="4" y="24" width="56" height="48"/><g transform="translate(136,24) scale(-1,1)"><use href="#bootIcon" width="56" height="48"/></g><text x="32" y="92" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="var(--ink)">부츠1</text><text x="108" y="92" text-anchor="middle" font-family="JetBrains Mono" font-size="12" fill="var(--ink)">부츠2</text></svg><div><b style="font-family:var(--f-display);font-weight:400;font-size:18px">출력이 두 개인 기계</b><p style="margin:4px 0 0">부츠1은 물건을 오른쪽 상자로, 부츠2는 왼쪽 상자로 차요. 회로 하나가 결과를 두 개 내보내는 거예요. 센서의 출력 동그라미에서 전선을 여러 갈래로 나누면 같은 신호를 두 부츠 회로에 함께 쓸 수 있어요.</p></div></div>`;
+  if(lv.intro==='binaryNum')extra=`<div class="gatecard"><svg viewBox="0 0 140 98"><g font-family="JetBrains Mono" font-weight="700" text-anchor="middle"><text x="30" y="30" font-size="12" fill="var(--ink2)">4</text><text x="70" y="30" font-size="12" fill="var(--ink2)">2</text><text x="110" y="30" font-size="12" fill="var(--ink2)">1</text><rect x="14" y="38" width="32" height="32" rx="7" fill="var(--on)" stroke="var(--stroke)" stroke-width="2"/><rect x="54" y="38" width="32" height="32" rx="7" fill="var(--panel)" stroke="var(--stroke)" stroke-width="2"/><rect x="94" y="38" width="32" height="32" rx="7" fill="var(--on)" stroke="var(--stroke)" stroke-width="2"/><text x="30" y="61" font-size="16" fill="#1B2632">1</text><text x="70" y="61" font-size="16" fill="var(--ink)">0</text><text x="110" y="61" font-size="16" fill="#1B2632">1</text><text x="70" y="92" font-size="13" fill="var(--accent)">4 + 1 = 5</text></g></svg><div><b style="font-family:var(--f-display);font-weight:400;font-size:18px">스위치 세 개로 0부터 7까지</b><p style="margin:4px 0 0">이진수는 자리마다 무게가 달라요. 오른쪽부터 1, 2, 4의 자리예요. 켜진(1) 자리의 무게를 모두 더하면 그 수가 돼요. 진리표의 파란 <b>수</b> 열이 스위치가 나타내는 수를 알려 줘요.</p></div></div>`;
+  if(lv.newGate){const G=GATES[lv.newGate];extra+=`<div class="gatecard">${gateMini(lv.newGate,140,98)}<div><b style="font-family:var(--f-display);font-weight:400;font-size:18px">새 문지기: ${G.ko} (${G.en})</b><p style="margin:4px 0 0">규칙: <b>${G.rule}</b><br><span class="muted">생활 속 예: ${G.life}</span></p>${gateTable(lv.newGate)}</div></div>`}
+  openModal(`<p class="eyebrow">${chap.n}장 ${esc(chap.t)} · ${idx+1}단계</p><h2>${esc(lv.title)}</h2><p>${esc(lv.story)}</p>${extra}<div class="actions"><button class="btn primary" data-m="close">시작!</button></div>`);
+}
+
+/* =========================================================
+   창작실: 부품 상자 / 친구 문제 만들기
+   ========================================================= */
+function truthOfCircuit(){return combos(inputsOf().length).map(v=>resultOf(simulate(v)))}
+function openBoxMaker(){
+  const ins=inputsOf(),outs=outputsOf();
+  if(!S.wires.length){say('먼저 회로를 만들어야 상자에 담을 수 있어요.','oops');return}
+  const table=truthOfCircuit();
+  const b={name:'',nIn:ins.length,nOut:outs.length,inL:ins.map(n=>n.label),outL:outs.map(n=>n.label),table};
+  openModal(`<p class="eyebrow">나만의 부품 상자</p><h2>회로를 상자에 담기</h2><p>지금 회로가 상자 하나로 포장돼요. 상자는 입력 ${b.nIn}개, 출력 ${b.nOut}개를 가지고, 아래 규칙표대로 움직여요. 상자 안의 회로도 함께 저장되어 나중에 열어서 고칠 수 있어요.</p>
+  <label for="boxName">상자 이름</label><input type="text" id="boxName" maxlength="10" value="내 상자 ${PARTS.length+1}">
+  ${boxTable(b,-1)}
+  <div class="actions"><button class="btn" data-m="close">취소</button><button class="btn primary" data-m="ok">상자 만들기</button></div>`,
+  a=>{if(a!=='ok'){closeModal();return}
+    b.name=($('#boxName').value.trim()||'내 상자').slice(0,10);
+    b.circuit=JSON.parse(JSON.stringify({nodes:S.nodes,wires:S.wires}));
+    PARTS.push(b);saveAll();closeModal();renderPalette();
+    say(`"${esc(b.name)}" 상자가 왼쪽 <b>나만의 부품 상자</b>에 들어갔어요. 끌어다 다른 회로 속에서 써 봐요.`,'yay')});
+}
+const enc=o=>'VOLT-'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim().replace(/^VOLT-/,'')))));
+function openProbMaker(){
+  const outs=outputsOf();
+  if(!outs.every(o=>S.wires.some(w=>w.to===o.id))){say('모든 전구에 전선이 이어져 있어야 문제로 만들 수 있어요.','oops');return}
+  if(S.nodes.some(n=>n.t==='BOX')){say('부품 상자가 들어 있는 회로도 문제로 만들 수 있어요. 푸는 친구는 기본 문지기로 풀게 돼요.')}
+  const table=truthOfCircuit();
+  const used=[...new Set(S.nodes.filter(n=>GATES[n.t]).map(n=>n.t))];
+  openModal(`<p class="eyebrow">친구 문제 만들기</p><h2>내 회로로 문제 내기</h2><p>방금 만든 회로의 진리표가 문제의 목표가 돼요. 친구(또는 후배)가 어떤 상황인지 알 수 있게 이야기를 적어 주세요.</p>
+  <label for="pTitle">문제 제목</label><input type="text" id="pTitle" maxlength="20" placeholder="예: 비밀 기지 문">
+  <label for="pStory">이야기 (상황 설명)</label><textarea id="pStory" placeholder="예: 비밀 기지 문은 암호 A와 B가 서로 다를 때만 열려요."></textarea>
+  <label>쓸 수 있는 문지기</label><div class="checks">${ALL_GATES.map(g=>`<label><input type="checkbox" value="${g}" ${used.includes(g)||['NOT','AND','OR'].includes(g)?'checked':''}> ${GATES[g].ko}</label>`).join('')}</div>
+  <label for="pNote">디자이너 노트 (이 문제를 만든 까닭, 친구가 배웠으면 하는 것)</label><textarea id="pNote" placeholder="예: XOR 없이 AND, OR, NOT만으로 풀어 보면 XOR의 속을 알 수 있어요."></textarea>
+  <div class="actions"><button class="btn" data-m="close">취소</button><button class="btn primary" data-m="ok">문제 만들기</button></div>`,
+  a=>{if(a!=='ok'){closeModal();return}
+    const p={v:1,t:($('#pTitle').value.trim()||'이름 없는 문제').slice(0,20),s:$('#pStory').value.trim()||'진리표의 목표와 똑같이 움직이는 회로를 만들어요.',n:$('#pNote').value.trim(),
+      i:inputsOf().map(n=>n.label),o:outs.map(n=>n.label),g:[...document.querySelectorAll('.checks input:checked')].map(x=>x.value),e:table,best:gateCount()};
+    MYPROB.push(p);saveAll();showCode(p)});
+}
+function showCode(p){
+  const code=enc(p);
+  openModal(`<p class="eyebrow">문제 완성</p><h2>"${esc(p.t)}" 공유 코드</h2><p>아래 코드를 친구에게 보내 주세요. 친구는 처음 화면의 <b>친구 문제 풀기</b>에 코드를 붙여 넣으면 돼요.</p>
+  <textarea id="codeBox" class="code" readonly>${esc(code)}</textarea>
+  ${(CAP.db||CAP.mode==='server')?'<p class="muted">또는 <b>우리 반 게시판에 올리기</b>를 누르면 코드를 보내지 않아도 반 친구들이 바로 볼 수 있어요.</p>':''}
+  <div class="actions">${(CAP.db||CAP.mode==='server')?'<button class="btn go" data-m="post">우리 반 게시판에 올리기</button>':''}<button class="btn" data-m="copy">코드 복사</button><button class="btn" data-m="play">내가 먼저 풀어 보기</button><button class="btn primary" data-m="close">닫기</button></div>`,
+  async (a,b)=>{if(a==='copy'){copyText(code)}else if(a==='post'){if(!CAP.db){openClass(()=>showCode(p));return}b.disabled=true;if(!(await boardPost(p)))b.disabled=false;else b.textContent='게시판에 올렸어요'}else if(a==='play'){closeModal();playCustom(p)}else closeModal()});
+}
+function copyText(t){
+  const box=$('#codeBox');
+  const fallback=()=>{if(box){box.focus();box.select()}say('코드를 선택해 두었어요. Ctrl+C(휴대폰은 길게 눌러 복사)로 복사해요.')};
+  try{navigator.clipboard.writeText(t).then(()=>say('코드를 복사했어요!','yay'),fallback)}catch(e){fallback()}
+}
+function validProblem(p){
+  if(!p||typeof p!=='object')return false;
+  const ni=Array.isArray(p.i)?p.i.length:0,no=Array.isArray(p.o)?p.o.length:0;
+  if(ni<1||ni>4||no<1||no>3||!Array.isArray(p.e)||p.e.length!==(1<<ni))return false;
+  return p.e.every(r=>Array.isArray(r)&&r.length===no);
+}
+function playCustom(p,quiet,boardRef){
+  if(!validProblem(p)){say('문제를 읽을 수 없어요. 코드가 잘렸는지 확인해 주세요.','oops');return}
+  const str=(x,n)=>String(x==null?'':x).slice(0,n);
+  const src={v:1,t:str(p.t,20)||'이름 없는 문제',s:str(p.s,300),n:str(p.n,300),i:p.i.map(x=>str(x,8)||'?'),o:p.o.map(x=>str(x,8)||'?'),g:(Array.isArray(p.g)?p.g:[]).filter(g=>GATES[g]),e:p.e.map(r=>r.map(v=>v?1:0)),best:Number.isFinite(p.best)?p.best:null};
+  const lv={id:'custom',ch:0,title:src.t,story:src.s,note:src.n,ins:src.i.map(l=>({l})),outs:src.o,gates:src.g,table:src.e,best:src.best,goal:'진리표의 "목표" 열과 똑같이 움직이는 회로 만들기',hints:[],src,boardRef:boardRef||null};
+  loadLevel(lv,'custom',quiet);
+}
+
+/* =========================================================
+   모달
+   ========================================================= */
+let modalCb=null;
+function openModal(html,cb){
+  modalCb=cb||null;
+  $('#modalRoot').innerHTML=`<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  const f=$('#modalRoot').querySelector('input,textarea,.btn.primary');if(f)setTimeout(()=>f.focus(),30);
+}
+function closeModal(){$('#modalRoot').innerHTML='';modalCb=null}
+$('#modalRoot').addEventListener('click',e=>{
+  const b=e.target.closest('[data-m]');
+  if(!b){if(e.target.classList.contains('modal-bg'))closeModal();return}
+  const a=b.dataset.m;
+  if(a==='close'&&!modalCb){closeModal();return}
+  if(a==='home'){closeModal();showHome();return}
+  if(modalCb)modalCb(a,b);else closeModal();
+});
+
+/* =========================================================
+   처음 화면
+   ========================================================= */
+function showHome(){
+  $('#play').hidden=true;$('#home').hidden=false;$('#homeBtn').hidden=true;$('#crumb').textContent='';
+  const nextIdx=LEVELS.findIndex(l=>!PROG[l.id]);
+  const cleared=LEVELS.filter(l=>PROG[l.id]).length,starSum=LEVELS.reduce((s,l)=>s+(PROG[l.id]?PROG[l.id].stars:0),0);
+  let h=`<section class="hero">
+    <div>
+      <p class="eyebrow">초등 6학년 논리 회로 놀이터</p>
+      <h1>0과 1로 <em>생각하는 기계</em>를 만들어요</h1>
+      <p class="lead">스위치, 센서, 문지기(논리 게이트)를 끌어다 전선으로 이어 보세요. 노란 불빛이 흐르는 길을 따라가면 컴퓨터가 어떻게 판단하는지 눈으로 볼 수 있어요.</p>
+      <div class="row">
+        <button class="btn go" data-h="continue">${cleared?'이어서 하기':'1단계부터 시작'}</button>
+        <button class="btn" data-h="sandbox">창작실 열기</button>
+      </div>
+      <p class="muted" style="margin-top:12px">해결한 단계 <b class="mono">${cleared}/${LEVELS.length}</b> · 모은 별 <b class="mono">${starSum}/${LEVELS.length*3}</b></p>
+    </div>
+    <div class="demo" aria-label="AND 회로 미리 보기">${demoSVG()}<div class="cap"><span>그리고(AND): 두 스위치가 모두 1일 때만 전구가 켜져요</span><span class="bits" id="demoBits"></span></div></div>
+  </section>`;
+  h+=`<div class="sec-h"><h2>배움 지도</h2><small>앞 단계를 해결하면 다음 단계가 열려요</small></div>`;
+  CHAPTERS.forEach(ch=>{
+    h+=`<div class="chapter"><div class="chapter-h"><b>${ch.n}장 · ${ch.t}</b><span>${ch.d}</span><em>${LEVELS.filter(l=>l.ch===ch.n&&PROG[l.id]).length}/${LEVELS.filter(l=>l.ch===ch.n).length} 해결</em></div><div class="tiles">`;
+    LEVELS.forEach((l,i)=>{if(l.ch!==ch.n)return;const p=PROG[l.id],u=unlocked(i);
+      h+=`<button class="tile ${p?'done':''} ${u?'':'locked'}" data-lv="${i}" ${u?'':'aria-disabled="true"'}>
+        <span class="no">${i+1}단계${l.sensor?' · 센서':''}</span>${l.newGate?`<span class="gate-tag">${l.newGate}</span>`:(l.boss?'<span class="gate-tag boss">도전</span>':'')}
+        <span class="tt">${esc(l.title)}</span>
+        <span class="st">${u?(p?'★'.repeat(p.stars)+`<i>${'★'.repeat(3-p.stars)}</i>`:'<i>★★★</i>'):'잠김'}</span></button>`});
+    h+=`</div></div>`;
+  });
+  h+=`<div class="sec-h"><h2>만들고 나누기</h2><small>배운 것으로 내 도구와 문제를 만들어요</small></div>
+  <div class="makers">
+    <button class="maker" data-h="sandbox"><span class="k">창작실</span><h3>내 마음대로 회로</h3><p>모든 문지기로 자유롭게 만들고, 회로를 <b>부품 상자</b>로 포장해 더 큰 기계에 넣어 써요.</p></button>
+    <button class="maker" data-h="friend"><span class="k">친구 문제 풀기</span><h3>게시판과 코드로 받은 문제</h3><p>우리 반 게시판에 올라온 문제나 친구에게 받은 코드로 풀어요. 풀고 나면 만든 친구에게 한마디를 남겨요.</p></button>
+    <button class="maker" data-h="team"><span class="k">친구와 함께 풀기</span><h3>같은 회로판, 두 사람</h3><p>팀 코드로 친구와 같은 회로판에 들어가요. 서로의 손가락이 보이고, 한 사람이 바꾸면 둘의 화면이 함께 바뀌어요.</p></button>
+    <button class="maker" data-h="notes"><span class="k">나의 디자이너 노트</span><h3>내 생각 기록장</h3><p>단계마다 적은 생각을 모아 봐요. 처음과 지금의 생각이 어떻게 달라졌나요?</p></button>
+  </div>
+  <div class="foot">${classChip()}<button class="btn small ghost" data-h="teacher">${TEACHER?'선생님 모드 끄기':'선생님 모드: 모든 단계 열기'}</button><span>진행 기록은 이 브라우저에만 저장돼요.</span></div>`;
+  $('#home').innerHTML=h;
+  startDemo();
+  window.scrollTo(0,0);
+}
+function demoSVG(){
+  return `<svg viewBox="0 0 520 250" id="demo">
+   <defs><pattern id="dots2" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="var(--dot)"/></pattern></defs>
+   <rect width="520" height="250" fill="url(#dots2)"/>
+   <g class="wire" id="dw1"><path class="base" d="M120,70 C180,70 180,107 230,107"/><path class="flow" d="M120,70 C180,70 180,107 230,107"/></g>
+   <g class="wire" id="dw2"><path class="base" d="M120,180 C180,180 180,133 230,133"/><path class="flow" d="M120,180 C180,180 180,133 230,133"/></g>
+   <g class="wire" id="dw3"><path class="base" d="M330,120 C370,120 370,120 400,120"/><path class="flow" d="M330,120 C370,120 370,120 400,120"/></g>
+   <g class="node" transform="translate(20,42)"><rect class="nbox" width="100" height="56" rx="14"/><rect id="ds1" x="10" y="14" width="44" height="28" rx="14" style="stroke:var(--stroke);stroke-width:2.5"/><circle id="dk1" cy="28" r="10" style="fill:var(--panel);stroke:var(--stroke);stroke-width:2.5"/><text class="ntext" x="66" y="36">A</text></g>
+   <g class="node" transform="translate(20,152)"><rect class="nbox" width="100" height="56" rx="14"/><rect id="ds2" x="10" y="14" width="44" height="28" rx="14" style="stroke:var(--stroke);stroke-width:2.5"/><circle id="dk2" cy="28" r="10" style="fill:var(--panel);stroke:var(--stroke);stroke-width:2.5"/><text class="ntext" x="66" y="36">B</text></g>
+   <g class="node" transform="translate(230,85) scale(1)">${gateShape('AND')}<text class="gko" x="50" y="88" text-anchor="middle">그리고</text></g>
+   <g class="node" transform="translate(400,76)"><circle id="dg" class="glowc" cx="60" cy="40" r="46"/><circle id="db" class="bulb" cx="60" cy="40" r="26"/><rect x="49" y="64" width="22" height="14" rx="3" style="fill:var(--off);stroke:var(--stroke);stroke-width:2.5"/></g>
+  </svg>`;
+}
+let demoT=null;
+function startDemo(){
+  clearInterval(demoT);let k=0;
+  const seq=[[0,0],[1,0],[0,1],[1,1]];
+  const tick=()=>{
+    if($('#home').hidden||!$('#demo'))return;
+    const [a,b]=seq[k%4],o=a&b;k++;
+    const set=(id,v)=>{const el=$('#'+id);if(el)el.setAttribute('class','wire '+(v?'on':'off'))};
+    set('dw1',a);set('dw2',b);set('dw3',o);
+    $('#ds1').style.fill=a?'var(--on)':'var(--off)';$('#dk1').setAttribute('cx',a?42:24);
+    $('#ds2').style.fill=b?'var(--on)':'var(--off)';$('#dk2').setAttribute('cx',b?42:24);
+    $('#db').setAttribute('class','bulb'+(o?' v1':''));$('#dg').setAttribute('class','glowc'+(o?' v1':''));
+    $('#demoBits').innerHTML=`<span class="bit ${a?'b1':''}">A ${a}</span><span class="bit ${b?'b1':''}">B ${b}</span><span class="bit ${o?'b1':''}">→ ${o}</span>`;
+  };
+  tick();demoT=setInterval(tick,1600);
+}
+$('#home').addEventListener('click',e=>{
+  const t=e.target.closest('[data-lv]');
+  if(t){const i=+t.dataset.lv;if(!unlocked(i)){return}loadLevel(LEVELS[i],'level');return}
+  const b=e.target.closest('[data-h]');if(!b)return;
+  const a=b.dataset.h;
+  if(a==='continue'){const i=LEVELS.findIndex((l,j)=>!PROG[l.id]&&unlocked(j));loadLevel(LEVELS[i<0?0:i],'level')}
+  else if(a==='sandbox')loadSandbox();
+  else if(a==='friend')openFriend();
+  else if(a==='team')openTeam();
+  else if(a==='notes')openNotes();
+  else if(a==='teacher'){TEACHER=!TEACHER;saveAll();showHome()}
+  else if(a==='class')openClass(()=>showHome());
+});
+function openFriend(){
+  let list=MYPROB.map((p,i)=>`<div class="pitem"><b>${esc(p.t)}</b><button class="btn small" data-m="p:${i}">풀기</button><button class="btn small ghost" data-m="c:${i}">코드 보기</button><button class="btn small ghost" data-m="d:${i}">지우기</button></div>`).join('');
+  openModal(`<p class="eyebrow">친구 문제 풀기</p><h2>문제 코드 붙여 넣기</h2><p>친구에게 받은 <span class="mono">VOLT-</span>로 시작하는 코드를 붙여 넣어요.</p>
+  <textarea id="codeIn" class="code" placeholder="VOLT-..."></textarea>
+  <div class="actions"><button class="btn" data-m="sample">예시 문제 넣어 보기</button><button class="btn primary" data-m="go">문제 풀기</button></div>
+  <h3 style="margin-top:18px;font-size:20px">우리 반 게시판</h3><div id="boardList">${renderBoardList()}</div>
+  <h3 style="margin-top:18px;font-size:20px">내가 만든 문제</h3>${list?`<div class="plist">${list}</div>`:'<p class="muted">아직 없어요. 창작실에서 회로를 만들고 <b>친구 문제로 만들기</b>를 눌러 봐요.</p>'}
+  <div class="actions"><button class="btn ghost" data-m="x">닫기</button></div>`,
+  a=>{
+    if(a==='x'){closeModal();return}
+    if(a==='cls'){openClass(()=>openFriend());return}
+    if(a==='sample'){$('#codeIn').value=enc({v:1,t:'비밀 기지 문',s:'비밀 기지 문은 암호 A와 암호 B가 서로 다를 때만 열려요. 그런데 이 기지에는 하나만(XOR) 문지기가 없어요!',n:'XOR를 AND, OR, NOT으로 풀어 보면 XOR의 속마음을 알 수 있어요. 2장의 계단 전등을 떠올려 봐요.',i:['A','B'],o:['문'],g:['NOT','AND','OR'],e:[[0],[1],[1],[0]],best:4});return}
+    if(a==='go'){try{const p=dec($('#codeIn').value);if(!p.i||!p.e)throw 0;closeModal();playCustom(p)}catch(err){$('#codeIn').style.borderColor='var(--bad)';$('#codeIn').value='';$('#codeIn').placeholder='코드를 읽을 수 없어요. VOLT- 부터 끝까지 빠짐없이 붙여 넣었는지 확인해 주세요.'}return}
+    if(a.startsWith('bp:')){const q=BOARD_VIEW[+a.slice(3)];if(q){closeModal();playCustom(q,false,{by:q.by,k:q.k})}return}
+    if(a.startsWith('bd:')){const q=BOARD_VIEW[+a.slice(3)];if(q)boardDelete(q);return}
+    const [k,i]=a.split(':');const p=MYPROB[+i];if(!p)return;
+    if(k==='p'){closeModal();playCustom(p)}else if(k==='c')showCode(p);else if(k==='d'){MYPROB.splice(+i,1);saveAll();openFriend()}
+  });
+}
+function openNotes(){
+  const ids=LEVELS.filter(l=>NOTES[l.id]);
+  openModal(`<p class="eyebrow">나의 디자이너 노트</p><h2>내 생각 기록장</h2>${ids.length?ids.map(l=>`<div class="note-box"><b style="font-family:var(--f-display);font-weight:400">${LEVELS.indexOf(l)+1}단계 ${esc(l.title)}</b> <span class="muted">${esc(NOTES[l.id].date)}</span><br><span class="muted">질문: ${esc(l.reflect)}</span><p style="margin:6px 0 0">${esc(NOTES[l.id].t)}</p></div>`).join(''):'<p class="muted">아직 노트가 없어요. 단계를 해결하면 생각을 적을 수 있어요.</p>'}<div class="actions"><button class="btn primary" data-m="close">닫기</button></div>`);
+}
+$('#brandBtn').addEventListener('click',showHome);
+$('#homeBtn').addEventListener('click',showHome);
+
+/* =========================================================
+   함께 풀기(실시간)와 우리 반 게시판
+   - claude.ai에 올린 페이지: claude.ai의 방·저장소·이름 기능
+   - Vercel 등 일반 웹 서버: VOLT_SERVER에 적은 Supabase (학급 코드 + 별명으로 입장)
+   - 내려받은 파일 / 설정 없음: 혼자 풀기와 공유 코드만
+   ========================================================= */
+const CAP={room:null,db:null,user:null,me:null,canEdit:false,mode:'offline'};
+const capUse=n=>{try{return(window.claude&&window.claude.use)?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+const NAMES={};
+async function resolveNames(ids){
+  ids=[...new Set(ids.filter(x=>typeof x==='string'&&x))];if(!CAP.user||!ids.length)return false;
+  try{const ps=await CAP.user.profiles(ids);let ch=false;for(const id of ids){const q=ps[id];if(!q)continue;const v={n:q.name||'',c:q.color||''};if(!NAMES[id]||NAMES[id].n!==v.n||NAMES[id].c!==v.c){NAMES[id]=v;ch=true}}return ch}catch(e){return false}
+}
+const nameOf=id=>(id&&NAMES[id]&&NAMES[id].n)||'친구';
+const safeColor=c=>/^#[0-9a-fA-F]{3,8}$|^(rgb|hsl)a?\([\d\s.,%]+\)$/.test(c||'')?c:'#1C7ED6';
+
+const PHRASES=['여기 좀 봐!','좋은 생각이야!','진리표를 확인해 보자','한 단계씩 따라가 보자','검사해 볼까?','잠깐, 내가 해 볼게','힌트를 볼까?','해냈다!'];
+const PAL=['#E8590C','#2F9E44','#AE3EC9','#1C7ED6','#D6336C','#0C8599'];
+const TEAM={r:null,code:'',peers:[],offs:[],role:'build',tSend:0,timer:0,applying:false,bubbles:{},pend:{},pendingState:null,sentSince:false,sig:'',ready:false};
+const peerColor=p=>safeColor((p.by&&NAMES[p.by]&&NAMES[p.by].c)||PAL[[...p.peer].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length]);
+const peerName=p=>p.isMe?'나':nameOf(p.by);
+
+function openTeam(){
+  if(!CAP.room&&CAP.mode==='server'){openClass(()=>openTeam());return}
+  if(!CAP.room){openModal(`<p class="eyebrow">함께 풀기</p><h2>지금은 함께 풀 수 없어요</h2><p>함께 풀기는 claude.ai에 올린 게임 페이지나, 선생님이 학급 서버(Supabase)를 연결해 올린 게임 페이지에서 돼요. 컴퓨터에 내려받은 파일로 열었을 때는 혼자 풀기만 할 수 있어요.</p><div class="actions"><button class="btn primary" data-m="close">알겠어요</button></div>`);return}
+  if(TEAM.r){say(`이미 팀 ${TEAM.code}에서 함께 풀고 있어요.`);return}
+  const inPlay=!$('#play').hidden;
+  openModal(`<p class="eyebrow">함께 풀기</p><h2>친구와 같은 회로판에서 풀기</h2>
+  <p>같은 팀 코드로 들어온 친구와 회로판 하나를 함께 써요. 누가 문지기를 놓거나 전선을 이으면 모두의 화면이 똑같이 바뀌고, 친구의 손가락(커서)도 보여요.</p>
+  ${inPlay?'<button class="btn go" data-m="host">새 팀 만들기 (지금 이 회로판으로)</button>':'<p class="muted">새 팀을 만들려면 먼저 풀고 싶은 단계나 창작실을 연 다음, 위쪽의 <b>함께 풀기</b>를 눌러요.</p>'}
+  <label for="teamCode">친구에게 받은 팀 코드 (숫자 4개)</label><input type="text" id="teamCode" inputmode="numeric" maxlength="4" placeholder="예: 4821">
+  <div class="actions"><button class="btn" data-m="close">닫기</button><button class="btn primary" data-m="join">팀에 들어가기</button></div>`,
+  a=>{
+    if(a==='host'){closeModal();teamJoin(String(1000+Math.floor(Math.random()*9000)),true)}
+    else if(a==='join'){const c=($('#teamCode').value||'').replace(/\D/g,'');if(c.length!==4){$('#teamCode').style.borderColor='var(--bad)';return}closeModal();teamJoin(c,false)}
+    else closeModal();
+  });
+}
+async function teamJoin(code,host){
+  let r;
+  try{r=await CAP.room.join('team-'+code)}catch(e){openModal(`<h2>팀에 들어가지 못했어요</h2><p>${CAP.mode==='server'?'인터넷 연결을 확인하고 잠시 뒤에 다시 해 보세요.':'잠시 뒤에 다시 해 보세요. 계속 안 되면 선생님께 게임 페이지의 공유 권한이 "참여자" 이상인지 물어봐 주세요.'}</p><div class="actions"><button class="btn primary" data-m="close">닫기</button></div>`);return}
+  TEAM.r=r;TEAM.code=code;TEAM.ready=false;TEAM.sig='';TEAM.got=false;TEAM.pend={};
+  TEAM.idBase=(1000+Math.floor(Math.random()*8999))*10000;TEAM.idc=0;
+  teamResetVersions();TEAM.refKey=(S.level&&!$('#play').hidden)?refKey(refOf()):'';TEAM.lvTs=host?tclock():0;
+  TEAM.offs=[
+    r.on('state',onTeamState),
+    r.on('hello',m=>{if(!m.sameTab&&!$('#play').hidden)teamSend(true)}),
+    r.on('test',m=>{if(!m.sameTab&&!$('#play').hidden&&!S.testing)runTest(true)}),
+    r.on('say',onTeamSay),
+    r.onPeers(ch=>{
+      TEAM.peers=ch.peers;
+      if(TEAM.ready){ch.joined.forEach(q=>{if(!q.isMe)say(`<b>${esc(peerName(q))}</b>이(가) 팀에 들어왔어요!`,'yay')});ch.left.forEach(q=>{if(!q.isMe)say(`<b>${esc(peerName(q))}</b>이(가) 팀에서 나갔어요.`)})}
+      resolveNames(ch.peers.map(q=>q.by)).then(c=>{if(c){renderTeamBar();renderCursors()}});
+      renderTeamBar();renderCursors();
+    },()=>teamLeave(true))
+  ];
+  r.presence({role:TEAM.role}).catch(()=>{});
+  setTimeout(()=>{TEAM.ready=true;if(TEAM.r&&!host&&!TEAM.got&&TEAM.peers.filter(q=>!q.isMe).length===0)say(`팀 ${code}에 아직 아무도 없어요. 친구가 알려 준 코드가 맞는지 확인해 보세요.`,'oops')},3000);
+  renderTeamBar();if(!$('#play').hidden)renderToolbar();
+  if(host&&!$('#play').hidden){
+    teamSend(true);
+    openModal(`<p class="eyebrow">팀을 만들었어요</p><h2>친구에게 이 코드를 알려 주세요</h2><div class="bigcode">${code}</div><p>친구가 <b>함께 풀기 → 팀에 들어가기</b>에 이 숫자를 넣으면 같은 회로판으로 들어와요. 팀에는 여러 명이 함께 들어올 수 있어요.</p><div class="actions"><button class="btn primary" data-m="close">좋아요</button></div>`);
+  }else{r.emit('hello',{}).catch(()=>{});say(`팀 ${code}에 들어왔어요. 친구의 회로판을 불러오는 중이에요.`)}
+}
+function teamLeave(silent){
+  if(!TEAM.r)return;
+  TEAM.offs.forEach(f=>{try{f()}catch(e){}});TEAM.offs=[];
+  TEAM.r.leave().catch(()=>{});TEAM.r=null;TEAM.peers=[];TEAM.sig='';
+  renderTeamBar();renderCursors();if(!$('#play').hidden)renderToolbar();
+  if(!silent)say('팀에서 나왔어요. 이제 혼자 풀어요.');
+}
+/* 함께 풀기 동기화: 부품·전선마다 버전을 붙여 여러 사람이 동시에 고쳐도 서로의 변경을 합친다 */
+let TCLK=0;const tclock=()=>{TCLK=Math.max(TCLK+1,Date.now());return TCLK};
+const refOf=()=>{const lv=S.level;return S.mode==='level'?{id:lv.id}:S.mode==='custom'?{c:lv.src}:{sb:1}};
+const refKey=r=>JSON.stringify(r);
+const wkey=w=>w.from+':'+w.fp+'>'+w.to+':'+w.tp;
+const cleanNode=n=>{const o={...n,x:Math.round(n.x),y:Math.round(n.y)};delete o.v;if(o.bx){o.bx={...o.bx};delete o.bx.circuit}return o};
+const nextId=()=>TEAM.r?(TEAM.idBase+(TEAM.idc++)):S.nid++;
+function teamResetVersions(){TEAM.nv={};TEAM.wv={};TEAM.tn={};TEAM.tw={};TEAM.vts=0;TEAM.prevN=null;TEAM.prevW=null;TEAM.prevV=null}
+function teamSnap(){
+  const cur={},curW={};S.nodes.forEach(n=>cur[n.id]=JSON.stringify(cleanNode(n)));S.wires.forEach(w=>curW[wkey(w)]=1);
+  const it=S.level&&S.level.sensor&&S.item?S.level.cases.findIndex(c=>c.item===S.item):-1;
+  return{cur,curW,curV:JSON.stringify([S.vals,it])};
+}
+function teamStamp(){
+  if(!S.level)return;
+  const rk=refKey(refOf());
+  if(rk!==TEAM.refKey){if(!TEAM.applying)TEAM.lvTs=tclock();TEAM.refKey=rk;teamResetVersions()}
+  const {cur,curW,curV}=teamSnap(),now=tclock();
+  if(!TEAM.prevN){for(const id in cur)TEAM.nv[id]=TEAM.nv[id]||1;for(const k in curW)TEAM.wv[k]=TEAM.wv[k]||1}
+  else{
+    for(const id in cur)if(TEAM.prevN[id]!==cur[id])TEAM.nv[id]=now;
+    for(const id in TEAM.prevN)if(!(id in cur))TEAM.tn[id]=now;
+    for(const k in curW)if(!TEAM.prevW[k])TEAM.wv[k]=now;
+    for(const k in TEAM.prevW)if(!curW[k])TEAM.tw[k]=now;
+    if(TEAM.prevV!==curV)TEAM.vts=now;
+  }
+  TEAM.prevN=cur;TEAM.prevW=curW;TEAM.prevV=curV;
+}
+function packState(){
+  teamStamp();
+  const lv=S.level,now=Date.now();
+  for(const k in TEAM.tn)if(now-TEAM.tn[k]>180000)delete TEAM.tn[k];
+  for(const k in TEAM.tw)if(now-TEAM.tw[k]>180000)delete TEAM.tw[k];
+  let item=-1;if(lv.sensor&&S.item)item=lv.cases.findIndex(c=>c.item===S.item);
+  return{ref:refOf(),lvTs:TEAM.lvTs||0,nodes:S.nodes.map(n=>({...cleanNode(n),v:TEAM.nv[n.id]||1})),wires:S.wires.map(w=>({from:w.from,fp:w.fp,to:w.to,tp:w.tp,v:TEAM.wv[wkey(w)]||1})),tn:TEAM.tn,tw:TEAM.tw,vals:S.vals,vts:TEAM.vts||0,item};
+}
+function teamSend(now){
+  if(!TEAM.r||TEAM.applying||$('#play').hidden||!S.level)return;
+  const go=()=>{
+    TEAM.timer=0;TEAM.tSend=Date.now();if(!TEAM.r||!S.level||$('#play').hidden)return;
+    const d=packState(),bytes=new TextEncoder().encode(JSON.stringify(d)).length;
+    if(bytes>4000){if(!TEAM.bigWarn){TEAM.bigWarn=1;say('회로가 너무 커져서 친구 화면에 보낼 수 없어요. 부품 상자로 묶으면 작아져요.','oops')}return}
+    TEAM.bigWarn=0;TEAM.r.emit('state',d).catch(()=>{});
+  };
+  if(now){clearTimeout(TEAM.timer);TEAM.timer=0;go();return}
+  if(TEAM.timer)return;
+  TEAM.timer=setTimeout(go,Math.max(0,150-(Date.now()-TEAM.tSend)));
+}
+function onTeamState(m){
+  if(m.sameTab)return;
+  TEAM.got=true;
+  if(S.drag||S.testing){TEAM.pend[m.peer]=m.data;return}
+  applyTeamState(m.data);
+}
+function flushTeamPending(){
+  if(S.drag||S.testing||!TEAM.r)return;
+  const list=Object.values(TEAM.pend||{});TEAM.pend={};
+  if(!list.length)return;
+  teamStamp();list.forEach(applyTeamState);
+}
+const OKT=new Set(['IN','OUT','BOX',...ALL_GATES]);
+const numV=v=>Number.isFinite(v)&&v>0?v:1;
+function tombs(t){const o={};if(t&&typeof t==='object')for(const k in t){if(Number.isFinite(t[k])&&String(k).length<40)o[k]=t[k]}return o}
+function applyTeamState(d){
+  if(!d||typeof d!=='object'||!d.ref||!Array.isArray(d.nodes)||!Array.isArray(d.wires))return;
+  const nodes=d.nodes.slice(0,80).map(n=>{
+    if(!n||!OKT.has(n.t)||!Number.isFinite(n.id)||!Number.isFinite(n.x)||!Number.isFinite(n.y))return null;
+    const o={id:n.id,t:n.t,x:Math.max(0,Math.min(1000,n.x)),y:Math.max(0,Math.min(620,n.y)),v:numV(n.v)};
+    if(n.t==='IN'||n.t==='OUT'){o.idx=Math.max(0,Math.min(4,n.idx|0));o.label=String(n.label||'').slice(0,12);if(n.sensor&&SENSORS[n.sensor])o.sensor=n.sensor;else o.sensor=null;if(n.boot)o.boot=true}
+    if(n.t==='BOX'){
+      const b=n.bx||{},nIn=Math.min(4,Math.max(1,b.nIn|0)),nOut=Math.min(3,Math.max(1,b.nOut|0));
+      if(!Array.isArray(b.table)||b.table.length!==(1<<nIn))return null;
+      o.bx={name:String(b.name||'상자').slice(0,10),nIn,nOut,inL:(Array.isArray(b.inL)?b.inL:[]).slice(0,nIn).map(x=>String(x).slice(0,12)),outL:(Array.isArray(b.outL)?b.outL:[]).slice(0,nOut).map(x=>String(x).slice(0,12)),table:b.table.map(r=>Array.from({length:nOut},(_,j)=>Array.isArray(r)&&r[j]?1:0))};
+    }
+    return o;
+  }).filter(Boolean);
+  const wiresIn=d.wires.slice(0,200).filter(w=>w&&Number.isFinite(w.from)&&Number.isFinite(w.to)).map(w=>({from:w.from,fp:w.fp|0,to:w.to,tp:w.tp|0,v:numV(w.v)}));
+  const r=d.ref;
+  let ref;if(r.id){if(!LEVELS.find(l=>l.id===r.id))return;ref={id:r.id}}else if(r.c){if(!validProblem(r.c))return;ref={c:r.c}}else if(r.sb)ref={sb:1};else return;
+  if(S.level&&!$('#play').hidden)teamStamp(); // 아직 보내지 않은 내 변경을 먼저 기록
+  const inLv=numV(d.lvTs);
+  TCLK=Math.max(TCLK,inLv,numV(d.vts),...nodes.map(n=>n.v),...wiresIn.map(w=>w.v));
+  const sameLevel=S.level&&!$('#play').hidden&&(r.id?(S.mode==='level'&&S.level.id===r.id):r.c?(S.mode==='custom'&&refKey(S.level.src)===refKey(r.c)):S.mode==='sandbox');
+  if(!sameLevel&&S.level&&!$('#play').hidden&&(TEAM.lvTs||0)>inLv){teamSend(true);return} // 내 쪽 단계 이동이 더 최근
+  TEAM.applying=true;
+  let echo=false;
+  try{
+    let N,W;
+    if(!sameLevel){
+      closeModal();
+      if(r.id){const lv=LEVELS.find(l=>l.id===r.id);loadLevel(lv,'level',true);say(`친구와 함께 "${esc(lv.title)}" 단계를 풀어요.`)}
+      else if(r.c)playCustom(r.c,true);
+      else loadSandbox({nodes:nodes.map(cleanNode),wires:[]},true);
+      teamResetVersions();TEAM.refKey=refKey(refOf());TEAM.lvTs=inLv;
+      N=nodes;W=wiresIn;
+      TEAM.tn=tombs(d.tn);TEAM.tw=tombs(d.tw);
+      S.vals=[];TEAM.vts=0;
+    }else{
+      const tn={...TEAM.tn},tw={...TEAM.tw};
+      for(const [k,v] of Object.entries(tombs(d.tn)))tn[k]=Math.max(tn[k]||0,v);
+      for(const [k,v] of Object.entries(tombs(d.tw)))tw[k]=Math.max(tw[k]||0,v);
+      const map=new Map(S.nodes.map(n=>[n.id,{...n,v:TEAM.nv[n.id]||1}]));
+      nodes.forEach(n=>{const l=map.get(n.id);if(!l||n.v>l.v)map.set(n.id,n)});
+      N=[...map.values()].filter(n=>!(tn[n.id]>=n.v));
+      const wm=new Map(S.wires.map(w=>[wkey(w),{...w,v:TEAM.wv[wkey(w)]||1}]));
+      wiresIn.forEach(w=>{const k=wkey(w),l=wm.get(k);if(!l||w.v>l.v)wm.set(k,w)});
+      W=[...wm.values()].filter(w=>!(tw[wkey(w)]>=w.v));
+      TEAM.tn=tn;TEAM.tw=tw;
+      // 다른 사람이 가진 것과 결과가 다르면 한 번 더 보내 서로 맞춘다
+      const sig=(ns,ws)=>ns.map(n=>n.id+'@'+n.v).sort().join()+'|'+ws.map(w=>wkey(w)+'@'+w.v).sort().join();
+      echo=sig(N,W)!==sig(nodes.filter(n=>!(tn[n.id]>=n.v)),wiresIn.filter(w=>!(tw[wkey(w)]>=w.v)))||(TEAM.vts||0)>numV(d.vts);
+    }
+    const ids=new Set(N.map(n=>n.id));
+    W=W.filter(w=>ids.has(w.from)&&ids.has(w.to));
+    const byIn=new Map();W.forEach(w=>{const k=w.to+':'+w.tp,o=byIn.get(k);if(!o||w.v>o.v)byIn.set(k,w)});W=[...byIn.values()];
+    TEAM.nv={};N.forEach(n=>TEAM.nv[n.id]=n.v);TEAM.wv={};W.forEach(w=>TEAM.wv[wkey(w)]=w.v);
+    S.nodes=N.map(n=>{const o={...n};delete o.v;return o});S.wires=W.map(w=>({from:w.from,fp:w.fp,to:w.to,tp:w.tp}));
+    S.nid=Math.max(S.nid,...S.nodes.map(n=>n.id+1));
+    if(S.mode==='sandbox')syncSandboxIO();
+    if(!sameLevel||numV(d.vts)>(TEAM.vts||0)){
+      S.vals=inputsOf().map((_,i)=>Array.isArray(d.vals)&&d.vals[i]?1:0);TEAM.vts=numV(d.vts);
+      if(S.level.sensor){const c=S.level.cases[d.item];if(c&&S.item!==c.item){S.item=c.item;S.itemAnim='enter'}}
+    }else S.vals=inputsOf().map((_,i)=>S.vals[i]||0);
+    if(S.sel!=null&&!node(S.sel))S.sel=null;
+    S.results=null;if(S.step){S.step=null;renderToolbar()}
+    const sn=teamSnap();TEAM.prevN=sn.cur;TEAM.prevW=sn.curW;TEAM.prevV=sn.curV;
+    if(S.mode==='level')store.set('wip.'+S.level.id,{nodes:S.nodes,wires:S.wires});
+    if(S.mode==='sandbox')store.set('sandbox',{nodes:S.nodes,wires:S.wires});
+    renderAll();renderCursors();
+  }finally{TEAM.applying=false}
+  if(echo)teamSend();
+}
+function onTeamSay(m){
+  const k=m.data&&m.data.k;if(!Number.isInteger(k)||!PHRASES[k])return;
+  TEAM.bubbles[m.peer]={text:PHRASES[k],until:Date.now()+3500};
+  say(`<b>${esc(m.isMe?'나':nameOf(m.by))}</b>: ${PHRASES[k]}`);
+  renderCursors();setTimeout(renderCursors,3600);
+}
+function renderCursors(){
+  const g=$('#cursors');if(!g)return;
+  if(!TEAM.r||$('#play').hidden){g.innerHTML='';return}
+  let h='';const now=Date.now();
+  for(const q of TEAM.peers){
+    if(q.isMe)continue;const c=q.presence&&q.presence.cur;
+    if(!Array.isArray(c)||!Number.isFinite(c[0])||!Number.isFinite(c[1]))continue;
+    const x=Math.max(0,Math.min(1000,c[0])),y=Math.max(0,Math.min(620,c[1])),col=peerColor(q),nm=peerName(q);
+    h+=`<g transform="translate(${x},${y})" style="pointer-events:none"><path d="M0,0 L0,22 L6,17 L11,27 L15,25 L10,15 L18,15 Z" fill="${col}" stroke="#fff" stroke-width="2"/><rect x="16" y="20" rx="9" height="22" width="${20+nm.length*14}" fill="${col}"/><text x="26" y="36" class="pcur">${esc(nm)}</text>`;
+    const b=TEAM.bubbles[q.peer];
+    if(b&&b.until>now)h+=`<g transform="translate(16,-36)"><rect rx="10" height="30" width="${22+b.text.length*14}" style="fill:var(--panel)" stroke="${col}" stroke-width="2.5"/><text x="11" y="20" class="pbub">${esc(b.text)}</text></g>`;
+    h+='</g>';
+  }
+  g.innerHTML=h;
+}
+function renderTeamBar(){
+  const el=$('#teamBar');if(!el)return;
+  if(!TEAM.r){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  const sig=TEAM.peers.map(q=>q.peer+'|'+(q.presence&&q.presence.role)+'|'+peerName(q)).join(',')+TEAM.role;
+  if(sig===TEAM.sig&&el.innerHTML)return;TEAM.sig=sig;
+  const chips=TEAM.peers.map(q=>`<span class="peer"><i style="background:${peerColor(q)}"></i>${esc(peerName(q))} · ${q.presence&&q.presence.role==='check'?'살피기':'만들기'}</span>`).join('');
+  el.innerHTML=`<b style="font-family:var(--f-display);font-weight:400">함께 푸는 중</b><span class="tcode" title="팀 코드">${esc(TEAM.code)}</span>${chips}<span class="sp"></span>
+    <label class="muted" for="teamRole" style="display:inline-flex;gap:6px;align-items:center">내 역할 <select id="teamRole"><option value="build" ${TEAM.role==='build'?'selected':''}>만들기</option><option value="check" ${TEAM.role==='check'?'selected':''}>살피기</option></select></label>
+    <button class="btn small ghost" data-team="leave">팀 나가기</button>
+    <div class="phrases" aria-label="친구에게 말 걸기">${PHRASES.map((t,i)=>`<button class="btn small ghost" data-say="${i}">${t}</button>`).join('')}</div>`;
+}
+$('#teamBar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-say],[data-team]');if(!b||!TEAM.r)return;
+  if(b.dataset.team==='leave')teamLeave(false);
+  else TEAM.r.emit('say',{k:+b.dataset.say}).catch(()=>{});
+});
+$('#teamBar').addEventListener('change',e=>{
+  if(e.target.id!=='teamRole'||!TEAM.r)return;TEAM.role=e.target.value==='check'?'check':'build';
+  TEAM.r.presence({role:TEAM.role}).catch(()=>{});
+  say(TEAM.role==='check'?'살피기 역할: 속마음 보기와 진리표로 친구가 만든 회로를 확인하고 말해 줘요.':'만들기 역할: 문지기를 놓고 전선을 이어요. 살피는 친구의 말을 잘 들어 봐요.');
+  renderTeamBar();
+});
+
+/* 우리 반 게시판 */
+const REACT=['재미있었어요','어려웠어요','새로운 걸 배웠어요','더 적게 풀었어요!'];
+let BOARD=[],FB={},BOARD_VIEW=[];
+function startBoard(){
+  try{
+    CAP.db.collection('board').onSnapshot(sn=>{BOARD=sn.docs.map(d=>({by:d.id,posts:((d.data()||{}).posts)||[]}));resolveNames(BOARD.map(b=>b.by)).then(refreshFriend);refreshFriend()},()=>{});
+    CAP.db.collection('fb').onSnapshot(sn=>{FB={};sn.docs.forEach(d=>{const r=(d.data()||{}).r;FB[d.id]=r&&typeof r==='object'?r:{}});refreshFriend()},()=>{});
+  }catch(e){}
+}
+function refreshFriend(){const el=$('#boardList');if(el)el.innerHTML=renderBoardList()}
+function boardPosts(){
+  const all=[];
+  BOARD.forEach(b=>(Array.isArray(b.posts)?b.posts:[]).forEach(q=>{if(validProblem(q)&&typeof q.k==='string')all.push({...q,by:b.by})}));
+  return all.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,60);
+}
+function fbCount(by,k){const key=by+'~'+k,c=[0,0,0,0];let n=0;for(const u in FB){if(u===by)continue;const v=FB[u][key];if(Number.isInteger(v)&&v>=0&&v<4){c[v]++;n++}}return{n,c}}
+function renderBoardList(){
+  if(!CAP.db&&CAP.mode==='server')return '<p class="muted">우리 반 게시판을 보려면 먼저 우리 반에 들어가요.</p><button class="btn small go" data-m="cls">우리 반 들어가기</button>';
+  if(!CAP.db)return '<p class="muted">우리 반 게시판은 claude.ai에 올린 게임 페이지나 학급 서버가 연결된 게임 페이지에서 쓸 수 있어요. 지금은 공유 코드로 문제를 주고받아요.</p>';
+  BOARD_VIEW=boardPosts();
+  if(!BOARD_VIEW.length)return '<p class="muted">아직 올라온 문제가 없어요. 창작실에서 문제를 만들고 첫 번째로 올려 보세요!</p>';
+  return `<div class="plist">${BOARD_VIEW.map((q,i)=>{const f=fbCount(q.by,q.k),mine=!!(CAP.me&&CAP.me.id===q.by);
+    const fr=f.n?' · '+REACT.map((r,j)=>f.c[j]?`${r} ${f.c[j]}`:'').filter(Boolean).join(', '):'';
+    return `<div class="pitem"><b>${esc(String(q.t||'').slice(0,20))}<br><span class="muted" style="font-family:var(--f-body)">${esc(mine?'내가 올린 문제':nameOf(q.by))} · 푼 친구 ${f.n}명${fr}</span></b><button class="btn small" data-m="bp:${i}">풀기</button>${(mine||CAP.canEdit)?`<button class="btn small ghost" data-m="bd:${i}">${mine?'내리기':'선생님: 내리기'}</button>`:''}</div>`}).join('')}</div>`;
+}
+async function boardPost(p){
+  if(!CAP.db||!CAP.me||!CAP.me.id){say(CAP.mode==='server'?'게시판에 올리려면 먼저 우리 반에 들어가요.':'게시판에 올리려면 claude.ai에 로그인한 상태로 게임 페이지를 열어야 해요.','oops');return false}
+  const ref=CAP.db.doc('board/'+CAP.me.id);
+  try{
+    const sn=await ref.get();const old=sn.exists&&Array.isArray((sn.data()||{}).posts)?sn.data().posts.map(x=>({...x})):[];
+    old.unshift({k:Math.random().toString(36).slice(2,10),t:p.t,s:p.s,n:p.n,i:p.i,o:p.o,g:p.g,e:p.e,best:p.best,at:Date.now()});
+    await ref.set({posts:old.slice(0,12)});
+    say('우리 반 게시판에 올렸어요! 친구들은 처음 화면의 <b>친구 문제 풀기</b>에서 볼 수 있어요.','yay');return true;
+  }catch(e){say(e&&e.code==='invalid_argument'?(CAP.mode==='server'?'게시판에 올릴 권한이 없어요. 우리 반에 다시 들어가 보세요.':'게시판에 올릴 권한이 없어요. 선생님께 게임 페이지를 "참여자" 이상으로 공유해 달라고 말씀드려요.'):'게시판에 올리지 못했어요. 잠시 뒤에 다시 해 보세요.','oops');return false}
+}
+async function boardDelete(q){
+  try{const ref=CAP.db.doc('board/'+q.by);const sn=await ref.get();const posts=(((sn.data()||{}).posts)||[]).filter(x=>x.k!==q.k).map(x=>({...x}));await ref.set({posts});say('게시판에서 문제를 내렸어요.')}
+  catch(e){say('문제를 내리지 못했어요.','oops')}
+}
+async function boardReact(br,idx){
+  if(!CAP.db||!CAP.me||!CAP.me.id||!br)return;
+  try{const d=CAP.db.doc('fb/'+CAP.me.id);const sn=await d.get();const r={...((sn.exists&&(sn.data()||{}).r)||{})};r[br.by+'~'+br.k]=idx;await d.set({r});say(`"${REACT[idx]}"라고 남겼어요. 만든 친구가 게시판에서 볼 수 있어요.`,'yay')}
+  catch(e){say('한마디를 남기지 못했어요.','oops')}
+}
+/* ---------------------------------------------------------
+   학급 서버(Supabase) 연결 — Vercel 등 일반 웹 서버용
+   claude.ai의 방(room)·저장소(db)·이름(user) 기능과 같은 모양으로 감싸서
+   함께 풀기와 게시판 코드는 그대로 쓴다.
+   --------------------------------------------------------- */
+var SRV={sb:null,cls:null,nick:'',color:'',uid:null,tpin:null};
+const SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+const CLASS_RE=/^[0-9A-Za-z가-힣_-]{2,20}$/;
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const srvMsg=t=>Object.assign(new Error(t),{userMsg:t});
+function srvErr(e){
+  const m=String((e&&(e.message||e.msg))||''),c=String((e&&e.code)||'');
+  if(/anonymous/i.test(m)||c==='anonymous_provider_disabled')return srvMsg('학급 서버의 익명 로그인(Anonymous sign-ins)이 꺼져 있어요. 선생님께 알려 주세요.');
+  if(c==='PGRST202'||c==='42883'||c==='42P01')return srvMsg('학급 서버 준비가 아직 끝나지 않았어요. 선생님께 설정 SQL을 실행했는지 물어봐 주세요.');
+  if(c==='42501')return Object.assign(srvMsg('권한이 없어요.'),{code:'invalid_argument'});
+  return srvMsg('학급 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 보세요.');
+}
+function loadSupabase(){
+  return new Promise((res,rej)=>{
+    if(window.supabase&&window.supabase.createClient)return res();
+    const s=document.createElement('script');s.src=SB_LIB;s.async=true;
+    s.onload=()=>res();s.onerror=()=>rej(srvMsg('학급 서버 프로그램을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));
+    document.head.appendChild(s);
+  });
+}
+async function srvInit(){
+  if(SRV.sb)return;
+  await loadSupabase();
+  SRV.sb=window.supabase.createClient(VOLT_SERVER.url,VOLT_SERVER.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'volt.sb.auth'}});
+}
+async function srvEnsureAuth(){
+  const g=await SRV.sb.auth.getSession();
+  let s=g&&g.data&&g.data.session;
+  if(!s){
+    const r=await SRV.sb.auth.signInAnonymously();
+    if(r.error)throw srvErr(r.error);
+    s=r.data&&r.data.session;
+  }
+  if(!s||!s.user)throw srvMsg('학급 서버에 로그인하지 못했어요.');
+  SRV.uid=s.user.id;
+}
+async function srvRpc(fn,args){
+  const r=await SRV.sb.rpc(fn,args);
+  if(r.error)throw srvErr(r.error);
+  return r.data;
+}
+async function srvConnect(c){
+  await srvInit();
+  await srvEnsureAuth();
+  if(c.create&&(await srvRpc('volt_create_class',{p_code:c.code,p_pin:c.tpin}))!==true)
+    throw srvMsg('이미 있는 학급 코드이거나 쓸 수 없는 코드예요. 다른 학급 코드를 정해 주세요.');
+  if(c.tpin&&(await srvRpc('volt_is_teacher',{p_code:c.code,p_pin:c.tpin}))!==true)
+    throw srvMsg('학급 코드나 선생님 비밀번호가 맞지 않아요.');
+  const color=/^#[0-9A-Fa-f]{6}$/.test(c.color||'')?c.color:PAL[Math.floor(Math.random()*PAL.length)];
+  if((await srvRpc('volt_join_class',{p_code:c.code,p_nick:c.nick,p_color:color}))!==true)
+    throw srvMsg('그런 학급 코드가 없어요. 선생님께 학급 코드를 다시 물어봐요.');
+  SRV.cls=c.code;SRV.nick=c.nick;SRV.color=color;SRV.tpin=c.tpin||null;
+  store.set('class',{code:c.code,nick:c.nick,color,tpin:SRV.tpin});
+  CAP.room=srvRoom();CAP.db=srvDb();CAP.user=srvUser();
+  CAP.me=await CAP.user.me();CAP.canEdit=!!SRV.tpin;
+  NAMES[SRV.uid]={n:c.nick,c:color};
+  if(!SRV.boardOn){SRV.boardOn=true;startBoard()}
+}
+/* 방: 함께 풀기 (Supabase Realtime의 broadcast + presence) */
+function srvRoom(){
+  return{join:name=>new Promise((resolve,reject)=>{
+    const peer=Math.random().toString(36).slice(2,12);
+    const ch=SRV.sb.channel('volt-'+encodeURIComponent(SRV.cls)+'-'+name,{config:{broadcast:{self:true},presence:{key:peer}}});
+    const hs={},pres={};
+    let peersCb=null,closeCb=null,cur=new Map(),joined=false,leaving=false,tTrack=0,trackTimer=0,settled=false;
+    const peersOf=()=>[...cur.values()];
+    ['state','hello','test','say'].forEach(t=>ch.on('broadcast',{event:t},msg=>{
+      const p=msg&&msg.payload;if(!p||typeof p.peer!=='string')return;
+      const m={data:p.data,peer:p.peer,by:p.by,isMe:p.peer===peer,sameTab:p.peer===peer};
+      (hs[t]||[]).slice().forEach(cb=>{try{cb(m)}catch(e){}});
+    }));
+    ch.on('presence',{event:'sync'},()=>{
+      const st=ch.presenceState(),now=new Map();
+      for(const k in st){const metas=st[k]||[],m=metas[metas.length-1]||{};now.set(k,{peer:k,by:typeof m.by==='string'?m.by:'',isMe:k===peer,presence:(m.p&&typeof m.p==='object')?m.p:{}})}
+      const joinedL=[...now.values()].filter(q=>!cur.has(q.peer)),left=[...cur.values()].filter(q=>!now.has(q.peer));
+      cur=now;
+      if(peersCb)try{peersCb({peers:peersOf(),joined:joinedL,left})}catch(e){}
+    });
+    const pushTrack=()=>{trackTimer=0;tTrack=Date.now();if(joined&&!leaving)ch.track({by:SRV.uid,p:{...pres}}).catch(()=>{})};
+    const api={
+      on:(t,cb)=>{(hs[t]=hs[t]||[]).push(cb);return()=>{hs[t]=(hs[t]||[]).filter(f=>f!==cb)}},
+      onPeers:(cb,onClose)=>{peersCb=cb;closeCb=onClose||null;try{cb({peers:peersOf(),joined:[],left:[]})}catch(e){}return()=>{peersCb=null;closeCb=null}},
+      presence:o=>{Object.assign(pres,o||{});if(!trackTimer)trackTimer=setTimeout(pushTrack,Math.max(0,120-(Date.now()-tTrack)));return Promise.resolve()},
+      emit:(t,data)=>ch.send({type:'broadcast',event:t,payload:{peer,by:SRV.uid,data}}).then(r=>{if(r!=='ok')throw new Error(String(r))}),
+      leave:()=>{leaving=true;clearTimeout(trackTimer);return Promise.resolve(SRV.sb.removeChannel(ch)).catch(()=>{})}
+    };
+    const timer=setTimeout(()=>{if(!settled){settled=true;leaving=true;SRV.sb.removeChannel(ch);reject(srvMsg('시간이 너무 오래 걸려요.'))}},12000);
+    ch.subscribe(status=>{
+      if(status==='SUBSCRIBED'){
+        joined=true;
+        ch.track({by:SRV.uid,p:{...pres}}).catch(()=>{});
+        if(!settled){settled=true;clearTimeout(timer);resolve(api)}
+      }else if((status==='CHANNEL_ERROR'||status==='TIMED_OUT')&&!settled){
+        settled=true;clearTimeout(timer);leaving=true;SRV.sb.removeChannel(ch);reject(srvMsg('팀에 연결하지 못했어요.'));
+      }else if(status==='CLOSED'&&joined&&!leaving){
+        if(closeCb)try{closeCb()}catch(e){}
+      }
+    });
+  })};
+}
+/* 저장소: 우리 반 게시판 (volt_docs 표, 학급별로 나뉨) */
+function srvDb(){
+  const code=SRV.cls,L={board:[],fb:[]};
+  let rt=null,poll=0,tmr=0;
+  const rows=async coll=>{
+    const r=await SRV.sb.from('volt_docs').select('owner,data').eq('class_code',code).eq('coll',coll);
+    if(r.error)throw srvErr(r.error);
+    return{docs:(r.data||[]).map(x=>({id:x.owner,exists:true,data:()=>x.data}))};
+  };
+  const refresh=async coll=>{
+    if(!L[coll]||!L[coll].length)return;
+    try{const sn=await rows(coll);L[coll].slice().forEach(l=>{try{l.ok(sn)}catch(e){}})}
+    catch(e){L[coll].slice().forEach(l=>{try{l.err&&l.err(e)}catch(x){}})}
+  };
+  const refreshAll=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{refresh('board');refresh('fb')},250)};
+  const watch=()=>{
+    if(rt)return;
+    rt=SRV.sb.channel('voltdb-'+encodeURIComponent(code))
+      .on('postgres_changes',{event:'*',schema:'public',table:'volt_docs',filter:'class_code=eq.'+code},refreshAll)
+      .subscribe();
+    poll=setInterval(refreshAll,20000); // 실시간 알림이 꺼져 있어도 20초마다 새로 읽는다
+  };
+  const denied=()=>Object.assign(srvMsg('권한이 없어요.'),{code:'invalid_argument'});
+  return{
+    collection:coll=>({onSnapshot:(ok,err)=>{
+      if(!L[coll])L[coll]=[];
+      const l={ok,err};L[coll].push(l);watch();refresh(coll);
+      return()=>{L[coll]=L[coll].filter(x=>x!==l)};
+    }}),
+    doc:path=>{
+      const [coll,owner]=String(path).split('/');
+      return{
+        get:async()=>{
+          const r=await SRV.sb.from('volt_docs').select('data').eq('class_code',code).eq('coll',coll).eq('owner',owner).maybeSingle();
+          if(r.error)throw srvErr(r.error);
+          return{exists:!!r.data,data:()=>r.data?r.data.data:undefined};
+        },
+        set:async v=>{
+          if(owner===SRV.uid){
+            const r=await SRV.sb.from('volt_docs').upsert({class_code:code,coll,owner,data:v,updated_at:new Date().toISOString()},{onConflict:'class_code,coll,owner'});
+            if(r.error)throw srvErr(r.error);
+          }else if(SRV.tpin){
+            if((await srvRpc('volt_teacher_set_doc',{p_code:code,p_pin:SRV.tpin,p_coll:coll,p_owner:owner,p_data:v}))!==true)throw denied();
+          }else throw denied();
+          refreshAll();
+        }
+      };
+    }
+  };
+}
+/* 이름: 학급 안의 별명 */
+function srvUser(){
+  return{
+    me:async()=>({id:SRV.uid,name:SRV.nick,color:SRV.color,canEdit:!!SRV.tpin}),
+    profiles:async ids=>{
+      ids=(ids||[]).filter(x=>UUID_RE.test(x));const o={};if(!ids.length)return o;
+      const r=await SRV.sb.from('volt_members').select('user_id,nickname,color').eq('class_code',SRV.cls).in('user_id',ids);
+      if(r.error)throw srvErr(r.error);
+      (r.data||[]).forEach(x=>{o[x.user_id]={name:x.nickname,color:x.color}});
+      return o;
+    }
+  };
+}
+/* 처음 화면 아래쪽의 우리 반 표시 */
+function classChip(){
+  try{
+    if(CAP.mode!=='server')return '';
+    return SRV.cls
+      ?`<span class="classchip">우리 반 <b>${esc(SRV.cls)}</b> · ${esc(SRV.nick)}${SRV.tpin?' (선생님)':''}<button class="btn small ghost" data-h="class">바꾸기</button></span>`
+      :`<button class="btn small go" data-h="class">우리 반 들어가기</button>`;
+  }catch(e){return ''}
+}
+/* 우리 반 들어가기 창 (학급 코드 + 별명, 선생님은 비밀번호) */
+function openClass(after){
+  if(CAP.mode!=='server')return;
+  const saved=store.get('class',null)||{};
+  let qs='';try{qs=new URLSearchParams(location.search).get('class')||''}catch(e){}
+  let teacher=false;
+  const draw=()=>{
+    const code0=esc(($('#clsCode')&&$('#clsCode').value)||saved.code||qs||'');
+    const nick0=esc(($('#clsNick')&&$('#clsNick').value)||saved.nick||(teacher?'선생님':''));
+    openModal(`<p class="eyebrow">우리 반</p><h2>${teacher?'선생님으로 들어가기':'우리 반에 들어가기'}</h2>
+    <p>${teacher?'처음이면 학급 코드와 비밀번호를 정하고 <b>새 학급 만들기</b>를 눌러요. 학생들에게는 학급 코드만 알려 주세요.':'선생님이 알려 준 <b>학급 코드</b>와 친구들에게 보일 <b>별명</b>을 적어요. 진짜 이름이나 전화번호는 적지 않아요.'}</p>
+    <label for="clsCode">학급 코드</label><input type="text" id="clsCode" maxlength="20" value="${code0}" placeholder="예: 햇살6-1" autocomplete="off">
+    <label for="clsNick">별명 (8자까지)</label><input type="text" id="clsNick" maxlength="8" value="${nick0}" placeholder="예: 번개토끼" autocomplete="off">
+    ${teacher?'<label for="clsPin">선생님 비밀번호 (6자 이상)</label><input type="password" id="clsPin" maxlength="40" autocomplete="current-password">':''}
+    <p class="muted" id="clsMsg" role="status" style="min-height:1.4em"></p>
+    <div class="actions">${teacher
+      ?'<button class="btn ghost" data-m="s">학생으로</button><button class="btn" data-m="close">닫기</button><button class="btn" data-m="new">새 학급 만들기</button><button class="btn primary" data-m="tin">선생님으로 들어가기</button>'
+      :'<button class="btn ghost" data-m="t">선생님이에요</button><button class="btn" data-m="close">닫기</button><button class="btn primary" data-m="in">들어가기</button>'}</div>`,
+    async a=>{
+      if(a==='close'){closeModal();return}
+      if(a==='t'||a==='s'){teacher=a==='t';draw();return}
+      if(!['in','tin','new'].includes(a))return;
+      const msg=t=>{const el=$('#clsMsg');if(el){el.textContent=t;el.style.color=t?'var(--bad)':''}};
+      const code=($('#clsCode').value||'').trim(),nick=($('#clsNick').value||'').trim(),pin=teacher?($('#clsPin').value||''):'';
+      if(!CLASS_RE.test(code)){msg('학급 코드는 2~20자의 한글, 영문, 숫자, -, _ 로 적어요.');return}
+      if(!nick){msg('별명을 적어 주세요.');return}
+      if(teacher&&pin.length<6){msg('선생님 비밀번호는 6자 이상이에요.');return}
+      const c={code,nick,color:saved.color,tpin:teacher?pin:null,create:a==='new'};
+      if(a!=='new'&&SRV.cls===code&&SRV.nick===nick&&!!SRV.tpin===teacher&&(!teacher||SRV.tpin===pin)){closeModal();if(after)after();return}
+      if(SRV.cls&&(SRV.cls!==code||SRV.nick!==nick||!!SRV.tpin!==teacher)){
+        // 다른 학급(또는 다른 이름)으로 바꿀 때는 확인만 하고 페이지를 새로 연다
+        try{msg('');$('#clsMsg').style.color='';$('#clsMsg').textContent='확인하는 중이에요…';await srvConnect(c);location.reload()}
+        catch(e){msg((e&&e.userMsg)||'들어가지 못했어요.')}
+        return;
+      }
+      $('#clsMsg').style.color='';$('#clsMsg').textContent='학급 서버에 연결하는 중이에요…';
+      document.querySelectorAll('.modal .actions .btn').forEach(x=>x.disabled=true);
+      try{
+        await srvConnect(c);closeModal();
+        say(`우리 반 <b>${esc(code)}</b>에 <b>${esc(nick)}</b>(으)로 들어왔어요.${a==='new'?' 학생들에게 학급 코드를 알려 주세요.':''}`,'yay');
+        if(after)after();
+      }catch(e){
+        document.querySelectorAll('.modal .actions .btn').forEach(x=>x.disabled=false);
+        msg((e&&e.userMsg)||'들어가지 못했어요. 잠시 뒤에 다시 해 보세요.');
+      }
+    });
+  };
+  draw();
+}
+
+(async()=>{
+  if(window.claude&&window.claude.use){
+    CAP.mode='claude';
+    const [room,db,user]=await Promise.all([capUse('room'),capUse('db'),capUse('user')]);
+    CAP.room=room;CAP.db=db;CAP.user=user;
+    if(user){try{CAP.me=await user.me();CAP.canEdit=!!(CAP.me&&CAP.me.canEdit)}catch(e){}}
+    if(db)startBoard();
+    return;
+  }
+  if(!(VOLT_SERVER.url&&VOLT_SERVER.key))return;
+  CAP.mode='server';
+  const c=store.get('class',null);
+  if(c&&c.code&&c.nick){try{await srvConnect(c)}catch(e){}}
+  if(!$('#home').hidden)showHome();
+})();
+
+showHome();
+</script>
+</body>
+</html>
